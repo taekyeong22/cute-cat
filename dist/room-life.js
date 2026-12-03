@@ -109,7 +109,7 @@ function useRoomFurniture(kind,automatic=false,allowJoin=true){
  if(roomLifeBusy()||state.sleeping){if(!automatic)toast(state.sleeping?'고양이가 자고 있어요. 먼저 깨워주세요.':'지금 하던 일을 마치면 가구를 사용할 수 있어요.');return false;}
  if(roomWheelKind(kind)&&roomWheelBusy(kind)){if(!automatic)toast('다른 고양이가 캣휠을 타고 있어요. 잠시 후 이용해 주세요.');return false;}
  if(allowJoin&&joinFamilyFurniture(kind))return true;const target=furnitureTarget(kind);if(!target)return false;if(!automatic)sound(['toy','yarn'].includes(kind)?'toy':'furniture');stopRoomMovement(false);
- roomMovement={kind,...target,ownerId:activeCatId(),token:activeCatId()+':'+Date.now(),arrivesAt:Date.now()+1600,arrived:false,automatic,facingYaw:frontLoafYaw()};state.roomMotion=roomMovement;state.familyRest=null;syncRoomMotionClasses();placeRoomCat(target.x,target.y,target.width);$('#moodText').textContent=state.name+', 사뿐사뿐 이동하고 있어요';return true;
+ roomMovement={kind,...target,ownerId:activeCatId(),token:activeCatId()+':'+Date.now(),arrivesAt:Date.now()+1600,arrived:false,automatic,facingYaw:frontLoafYaw()};state.roomMotion=roomMovement;state.familyRest=null;syncRoomMotionClasses();placeRoomCat(target.x,target.y,target.width);$('#moodText').textContent=josa(state.name,'이','가')+' 사뿐사뿐 이동하고 있어요';return true;
 }
 function updateRoomMotions(){for(const {id,data}of drinkingCats()){
  const m=data.roomMotion;if(!m||m.arrived||Date.now()<m.arrivesAt||window.nyang3d?.isCatMoving?.(id))continue;m.arrived=true;data.roomNextActivity=Date.now()+roomStayDuration(m.kind);m.stayUntil=data.roomNextActivity;
@@ -120,7 +120,7 @@ function renderSleepingRoomCat(){
  if(!state.sleeping)return;
  const spot=['cushion','furniture'].includes(state.sleepSpot)&&!(state.sleepSpot==='furniture'&&['scratcher','catwheel'].includes(decorItem(state.decor.furniture)?.kind))?state.sleepSpot:'bed',bed=furnitureTarget(spot)||furnitureTarget('bed');placeRoomCat(bed.x,bed.y,bed.width);
  $('#room').classList.add('sleeping','using-furniture','pose-hiding');
- $('#moodText').textContent=`${state.name}, ${spot==='cushion'?'쿠션':spot==='furniture'?'가구 위':'숨숨집'}에서 잠들었어요`;
+ $('#moodText').textContent=`${josa(state.name,'이','가')} ${spot==='cushion'?'쿠션':spot==='furniture'?'가구 위':'숨숨집'}에서 잠들었어요`;
 }
 function renderRoomLife(){
  if(!state.litter)return;renderToiletRoom();if(state.afterMealGroom){$('#moodText').textContent='앞발을 핥고 입가와 볼을 쓱쓱 닦아요';return;}if(state.litterVisit){$('#moodText').textContent=state.name+(state.litterVisit.phase==='cover'?'가 앞발로 모래를 덮고 있어요':state.litterVisit.phase==='approach'?'가 화장실로 가고 있어요':state.litterVisit.phase==='exit'?'가 모래를 덮고 화장실 밖으로 나와요':'가 화장실을 사용하고 있어요');return;}if(typeof familyPair!=='undefined'&&familyPair)return;if(state.drinking){$('#moodText').textContent=state.name+(state.drinking.phase==='approach'?'가 물그릇으로 걸어가고 있어요':'가 물을 찰박찰박 마시고 있어요');return;}if(typeof bathInProgress==='function'&&bathInProgress()){renderBathStatus();return;}if(typeof initRoomPlayState==='function'){initRoomPlayState();renderRoomPlayState();}if(typeof catAntic!=='undefined'&&catAntic&&(catAntic.ownerId||activeCatId())===activeCatId())return;if(typeof catIdle!=='undefined'&&catIdle){$('#moodText').textContent=ROOM_IDLE_LINES[catIdle.kind];return;}if(typeof wandPlay!=='undefined'&&wandPlay){$('#moodText').textContent=typeof familyCanJoinShared==='function'&&familyCanJoinShared()?'두 고양이가 낚싯대 하나를 함께 쫓고 있어요':'낚싯대를 따라 폴짝폴짝 놀고 있어요';return;}
@@ -192,8 +192,8 @@ function josa(word,withFinal,withoutFinal){word=String(word||'');const c=word.ch
 function roomPlaceName(kind){if(typeof roomWheelKind==='function'&&roomWheelKind(kind))return'캣휠';if(kind==='furniture'&&decorItem(state.decor.furniture)?.kind==='scratcher')return'스크래처';return ROOM_PLACE_NAMES[kind]||'좋아하는 자리';}
 function catActivityLine(){
  const id=activeCatId(),d=state,n=d.name,who=josa(n,'이','가'),view=window.nyang3d?.catState?.(id)||{},moving=!!(view.walking||view.pending||view.climbing);
- if(typeof catCarry!=='undefined'&&catCarry?.id===id)return n+', 집사 품에 안겨 있어요';
- if(d.sleeping)return `${n}, 꿈나라로 여행 중`;
+ if(typeof catCarry!=='undefined'&&catCarry?.id===id)return `${who} 집사 품에 안겨 있어요`;
+ if(d.sleeping)return `${who} 꿈나라로 여행 중이에요`;
  if(typeof bathInProgress==='function'&&bathInProgress())return null;
  if(d.meal)return d.meal.phase==='eat'?`${who} 맛있게 식사 중이에요`:moving?`${who} 밥그릇으로 가고 있어요`:`${who} 밥그릇 앞에서 자리를 잡고 있어요`;
  if(d.afterMealGroom)return d.afterMealGroom.source==='water'?`${who} 물을 마시고 입가를 쓱쓱 닦아요`:`${who} 식사 후 앞발과 입가를 깨끗하게 닦아요`;

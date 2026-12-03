@@ -29,7 +29,7 @@ function render(){
  renderStats();
  const avg=(state.full+state.joy+state.clean+state.energy)/4;
  $('#condition').textContent=avg>65?'아주 좋아요':avg>40?'편안해요':'관심이 필요해요';
- $('#room').classList.toggle('sleeping',state.sleeping);$('#sleepText').textContent=state.sleeping?'깨우기':'재우기';if(typeof refreshMoodText==='function')refreshMoodText();else $('#moodText').textContent=state.sleeping?`${state.name}, 꿈나라로 여행 중`:`${state.name}${state.joy>70?'가 느긋하게 쉬고 있어요':'가 집사의 관심을 기다려요'}`;
+ $('#room').classList.toggle('sleeping',state.sleeping);$('#sleepText').textContent=state.sleeping?'깨우기':'재우기';if(typeof refreshMoodText==='function')refreshMoodText();else $('#moodText').textContent=state.sleeping?`${state.name}가 꿈나라로 여행 중이에요`:`${state.name}${state.joy>70?'가 느긋하게 쉬고 있어요':'가 집사의 관심을 기다려요'}`;
  $('#catNote').textContent=state.sleeping?'“집사 곁이라 좋은 꿈을 꾼다냥…”':state.full<25?'“밥그릇을 한 번 봐주겠냥…?”':state.clean<25?'“털이 조금 엉켰다냥. 빗질해줘!”':'“이 햇살, 이 자리… 완벽해냥.”';
  renderTogetherClock();
  renderDailyMissions();

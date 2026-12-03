@@ -80,7 +80,7 @@ function foodArt(type,fraction){
 function renderMeal(){
  const m=mealInBowl(),waiting=!!state.bowlMeal&&!state.meal,fraction=m?mealFraction(m):1;if(m?.phase==='eat'&&m.elapsed>350)sound(m.type==='kibble'?'crunch':'lick');$('#bowlFood').innerHTML=m?foodArt(m.type,fraction):'';$('#room').classList.toggle('eating',state.meal?.phase==='eat');$('#catBtn').disabled=!!state.meal||(typeof churuActive!=='undefined'&&churuActive)||(typeof dentalActive!=='undefined'&&dentalActive);
  $('#mealStatus').textContent=m?`${FOODS.find(f=>f.id===m.type).name} ${waiting?'밥그릇을 눌러 식사 다시 시작':m.phase==='eat'?'냠냠':'밥그릇으로 이동 중'} · ${Math.ceil((1-fraction)*100)}% 남았어요`:'그릇이 비어 있어요';$('#feedCost').textContent=`✦ ${FOODS.find(f=>f.id===state.foodChoice).price}`;
- if(m){if(state.meal)$('#moodText').textContent=`${state.name}, ${m.phase==='eat'?'맛있게 식사 중이에요':'밥그릇으로 가고 있어요'}`;$('#foodBowl').setAttribute('aria-label',`${Math.ceil((1-fraction)*100)}% 남은 밥`);}else $('#foodBowl').setAttribute('aria-label','빈 밥그릇');
+ if(m){if(state.meal)$('#moodText').textContent=`${josa(state.name,'이','가')} ${m.phase==='eat'?'맛있게 식사 중이에요':'밥그릇으로 가고 있어요'}`;$('#foodBowl').setAttribute('aria-label',`${Math.ceil((1-fraction)*100)}% 남은 밥`);}else $('#foodBowl').setAttribute('aria-label','빈 밥그릇');
 }
 function initExtras(){
  $('#catDressBtn').addEventListener('click',()=>openDecorStudio('fur'));
