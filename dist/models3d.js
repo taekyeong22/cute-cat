@@ -1,7 +1,7 @@
-import {paintPhotoMesh,photoFurColor} from './photo-coat3d.js?v=109';
+import {paintPhotoMesh,photoFurColor} from './photo-coat3d.js?v=111';
 export {paintPhotoMesh,photoFurColor};
 import * as T from './vendor/three.module.js';
-import {paintCalicoMesh} from './coat-patterns.js?v=109';
+import {paintCalicoMesh} from './coat-patterns.js?v=111';
 export {paintCalicoMesh};
 import {catGrowthProfile} from './cat-shape.js?v=92';
 export {catGrowthProfile};
@@ -455,7 +455,7 @@ export function objectModel(kind,color='#a7b99d'){
   for(const x of [-.68,.68])for(const z of [-.42,.42]){const leg=box(g,'#b89b77',x,.39,z,.075,.75,.075);leg.rotation.z=-x*.10;}for(const x of [-.68,.68])line(g,[[x,.74,-.44],[x,.78,.44]],'#c8af8a',.045);
   for(const side of [-1,1])line(g,[[side*.68,.73,-.35],[side*.50,.50,0],[side*.68,.73,.35]],'#daceb6',.025);sphere(g,color,0,.49,0,.64,.14,.42).name='cat-rest-surface';
  }else if(kind==='roundchair'){
-  for(const x of [-.40,.40])for(const z of [-.3,.3])box(g,'#ac8f6e',x,.17,z,.10,.30,.10);sphere(g,color,0,.45,0,.69,.22,.57);sphere(g,color,0,.80,-.32,.69,.48,.25);sphere(g,'#e7d7bb',0,.49,.08,.55,.10,.41).name='cat-rest-surface';
+  for(const x of [-.40,.40])for(const z of [-.3,.3])box(g,'#ac8f6e',x,.17,z,.10,.30,.10);sphere(g,color,0,.45,0,.69,.22,.57);sphere(g,color,0,.80,-.32,.69,.48,.25);sphere(g,'#e7d7bb',0,.59,.08,.55,.10,.41).name='cat-rest-surface';
  }else if(kind==='catperch'){
   cyl(g,color,0,.10,0,.73,.76,.20,16);for(const x of [-.42,.42]){cyl(g,'#c4ad88',x,.86,-.1,.09,.09,1.60,9);for(let i=0;i<10;i++)cyl(g,'#ddc9a7',x,.25+i*.12,-.1,.097,.097,.025,9);}box(g,color,-.25,.85,.23,.90,.13,.65);cyl(g,color,0,1.65,-.10,.64,.64,.14,16);sphere(g,'#e7dfcb',0,1.74,-.10,.56,.12,.46).name='cat-rest-surface';
  }else if(kind==='donutbed'){
@@ -538,7 +538,7 @@ export function objectModel(kind,color='#a7b99d'){
   const base=box(g,color,0,.16,0,1.15,.25,.55);base.rotation.z=-.13;
   for(let i=0;i<20;i++){const x=-.54+i*.057;const edge=box(g,i%2?'#e0caaa':'#a68d6a',x,.3-x*.13,0,.018,.025,.5);edge.rotation.z=-.13;}
  }else if(kind==='beanbag'){
-  sphere(g,color,0,.28,0,.77,.3,.63);sphere(g,color,0,.48,-.23,.65,.44,.4);sphere(g,'#eadac0',0,.38,.12,.49,.05,.4);
+  sphere(g,color,0,.28,0,.77,.3,.63);sphere(g,color,0,.48,-.23,.65,.44,.4);sphere(g,'#eadac0',0,.55,.12,.49,.05,.4);
  }else if(kind==='ottoman'||kind==='bench'){
   const width=kind==='bench'?1.65:1.1;for(const x of [-width*.37,width*.37])for(const z of [-.25,.25]){const leg=box(g,'#a78b6a',x,.24,z,.09,.4,.09);leg.rotation.z=-x*.08;}
   box(g,color,0,.47,0,width,.17,.75);if(kind==='bench'){box(g,color,0,.9,-.33,width,.64,.11);sphere(g,'#b6c0a2',0,.59,.06,.62,.09,.3);}else sphere(g,color,0,.58,0,.55,.15,.4);
@@ -570,7 +570,7 @@ export function objectModel(kind,color='#a7b99d'){
  else if(kind==='box'){box(g,'#c5a078',0,.33,0,.65,.65,.65);box(g,'#e8d2ab',0,.665,0,.14,.015,.65);}
  else if(kind==='none'){const tor=mesh(g,new T.TorusGeometry(.45,.04,4,12),'#b9b7a6',0,.2,0);line(g,[[-.3,-.1,.05],[.3,.5,.05]],'#b9b7a6',.04);}
  // Name the actual padded support, excluding roofs, backrests and ornaments.
- const seats={bed:[0,.28,.65],tent:[0,.06,.85],tree:[0,1.4,0],tower:[.35,2.13,-.12],basketbed:[0,.22,0],cloudbed:[0,.22,0],berrybed:[0,.2,.84],beanbag:[0,.38,.12],ottoman:[0,.58,0],bench:[0,.59,.06],square:[0,.15,0],bookcase:[0,1.16,0],chest:[0,1.16,0]};
+ const seats={bed:[0,.28,.65],tent:[0,.06,.85],tree:[0,1.4,0],tower:[.35,2.13,-.12],basketbed:[0,.22,0],cloudbed:[0,.22,0],berrybed:[0,.2,.84],beanbag:[0,.55,.12],ottoman:[0,.58,0],bench:[0,.59,.06],square:[0,.15,0],bookcase:[0,1.16,0],chest:[0,1.16,0]};
  if(kind==='sofa'){const pads=g.children.filter(n=>n.isMesh&&Math.abs(n.position.y-.63)<.001&&Math.abs(n.position.z-.15)<.001),surface=group(g);surface.name='cat-rest-surface';pads.forEach(n=>surface.add(n));}
  else if(seats[kind]){const point=new T.Vector3(...seats[kind]),surface=g.children.filter(n=>n.isMesh).sort((a,b)=>a.position.distanceToSquared(point)-b.position.distanceToSquared(point))[0];if(surface)surface.name='cat-rest-surface';}
  else if(['star','fish','moon'].includes(kind)&&g.children[0])g.children[0].name='cat-rest-surface';

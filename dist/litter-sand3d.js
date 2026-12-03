@@ -1,4 +1,4 @@
-import {T,group,mesh,box,ball,poop} from './models3d.js?v=109';
+import {T,group,mesh,box,ball,poop} from './models3d.js?v=111';
 
 export function litterDigState(waste){
  const steps=waste?.digSteps===3||waste?.digSteps===4?waste.digSteps:3+(Math.abs(waste?.id||1)%2===0?1:0);

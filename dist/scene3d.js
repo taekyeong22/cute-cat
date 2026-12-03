@@ -1,22 +1,22 @@
-import {initServingGraphics} from './serving3d.js?v=109';
-import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,restSurface,placeOnRestSurface,placeOnGround,catContactBounds} from './rest-surfaces.js?v=109';
+import {initServingGraphics} from './serving3d.js?v=111';
+import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,restSurface,placeOnRestSurface,placeOnGround,catContactBounds} from './rest-surfaces.js?v=111';
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
-import {initPlayGraphics} from './play3d.js?v=109';
-import {T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat} from './models3d.js?v=109';
-import {initCloseups} from './closeups3d.js?v=109';
-import {initGraphics} from './graphics3d.js?v=109';
+import {initPlayGraphics} from './play3d.js?v=111';
+import {T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat} from './models3d.js?v=111';
+import {initCloseups} from './closeups3d.js?v=111';
+import {initGraphics} from './graphics3d.js?v=111';
 import {createRoomViewControls,roomCameraPose} from './view3d.js?v=92';
-import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=109';
-import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=109';
-import {createRoomPlayGraphics} from './room-antics3d.js?v=109';
-import {updateBathCat} from './bath3d.js?v=109';
-import {createFamilyGraphics,familyRestTarget} from './family3d.js?v=109';
+import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=111';
+import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=111';
+import {createRoomPlayGraphics} from './room-antics3d.js?v=111';
+import {updateBathCat} from './bath3d.js?v=111';
+import {createFamilyGraphics,familyRestTarget} from './family3d.js?v=111';
 import {createRoomPathfinder} from './room-paths.js?v=94';
 import {continuousCatStep,continuousCatYaw,createCatAscent,createCatDescent,advanceCatAscent,advanceLitterRefusal} from './cat-motion.js?v=92';
 import {chooseRoomDropTarget} from './room-drop-targets.js?v=92';
 import {roomHidingSpots} from './room-hiding.js?v=92';
 import {separateRoomCats,roomCatObstacle,catCoreBounds} from './room-contact.js?v=94';
-import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,animateCatWheel} from './catwheel3d.js?v=109';
+import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,animateCatWheel} from './catwheel3d.js?v=111';
 
 const room=document.querySelector('#room');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -354,6 +354,7 @@ function renderActor(id,data,t,dt,playFrame){
  if(pose==='cushion'&&!walking&&interactionReady&&!catIdle)applyKneadPose(roomCat,reduced?0:t);if(pose==='scratching2'){if(!walking)roomCat.rotation.y=Math.PI;if(!walking&&interactionReady)applyScratchPose(roomCat,secondTowerModel,reduced?0:t);}
  if(playFrame?.family)familyGraphics.pose(roomCat,playFrame,reduced?0:['run','family-walk'].includes(playFrame.pose)?walkTime:t);else if(playFrame)roomPlayGraphics.pose(roomCat,playFrame,reduced?0:['run','carry'].includes(playFrame.pose)?walkTime:t);
  if((refusing||leavingLitter)&&playFrame?.pose==='run')applyMealRetreatPose(roomCat,reduced?0:roomCat.userData.gaitTime);
+ if(catIdle&&!catIdle.postGroom&&support&&!playFrame){const safe=furnitureSafeIdleKind(catIdle.kind,true,support===cushionModel);if(safe!==catIdle.kind){catIdle.kind=safe;if(id===activeCatId()&&ROOM_IDLE_LINES[safe])document.querySelector('#moodText').textContent=ROOM_IDLE_LINES[safe];}}
  if(catIdle&&!walking&&!playFrame){if(catIdle.postGroom)applyPostMealGroomPose(roomCat,1,reduced?0:t,catIdle.postGroom.source==='water'?.31:.34,catIdle.postGroom.groundY);else applyRoomIdlePose(roomCat,catIdle.kind,catIdle.elapsed/catIdle.duration,reduced?0:t,!!support,sad);}
  if(!walking&&['shelf','wallShelf'].includes(pose)&&!catIdle)applyPerchPose(roomCat,reduced?0:t,pose);else if(!['shelf','wallShelf'].includes(pose))c.perchKey=null;
  if(pose==='after-groom'){roomCat.rotation.y=data.afterMealGroom.yaw;applyPostMealGroomPose(roomCat,(Date.now()-data.afterMealGroom.started)/GROOM_AFTER_MS,reduced?0:t,data.afterMealGroom.source==='water'?.31:.34,data.afterMealGroom.groundY);}

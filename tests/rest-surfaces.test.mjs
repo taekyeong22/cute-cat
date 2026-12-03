@@ -13,5 +13,5 @@ for(const kind of ['bed','basketbed','cloudbed','berrybed','sofa','tower','tree'
 }
 const tower=objectModel('tower');assert(restBounds(tower).max.y>2.2,'Use the upper tower pad, not its old fixed offset');
 const bed=objectModel('bed');assert(restBounds(bed).max.y<.5,'A house roof is not its sleeping surface');
-const beanbag=objectModel('beanbag');assert(restBounds(beanbag).max.y<.5,'A backrest is not the sitting cushion');
+const beanbag=objectModel('beanbag');assert(restBounds(beanbag).max.y<.7,'A backrest is not the sitting cushion');// v110: the cushion now sits on top of the bag (top ~.60); the backrest top is ~.92
 console.log('Passed: all 19 cushion/bed/tower surfaces; baby, adolescent and adult support; kneading and sleep clearance; stable sleeping position when dressing; roofs and backrests excluded.');

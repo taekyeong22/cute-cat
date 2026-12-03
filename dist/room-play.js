@@ -47,9 +47,13 @@ function chooseCatRoomActivity(id,roll=Math.random(),choice=Math.random()){
 }
 function chooseRoomActivity(roll=Math.random(),choice=Math.random()){return chooseCatRoomActivity(activeCatId(),roll,choice);}
 const ROOM_IDLE_LINES={happySway:'눈웃음을 지으며 몸을 살랑살랑 흔들어요',stretch:'앞발을 쭉 뻗어 기지개를 켜고 있어요',loaf:'앞발을 쏙 접고 식빵을 굽고 있어요',lie:'편안하게 누워 잠깐 쉬고 있어요',yawn:'아~ 하고 작게 하품하고 있어요',groom:'앞발을 핥고 볼과 귀를 쓱쓱 닦고 있어요',roll:'폭신한 자리에서 배를 보이며 뒹굴뒹굴해요'};
+// Rolling on the back and full-length lying/stretching need open floor. On furniture
+// they clip through walls, rims and backrests, so swap them for poses that fit a seat.
+function furnitureSafeIdleKind(kind,onFurniture,onCushion=false){if(!onFurniture)return kind;if(kind==='roll'&&!onCushion)return 'groom';if(kind==='lie'||kind==='stretch')return 'yawn';return kind;}
 function startRoomIdle(kind){
  if(roomInteractionBlocked()||(typeof familyPair!=='undefined'&&familyPair)||(catAntic&&catAntic.ownerId===activeCatId())||(wandPlay&&wandPlay.ownerId===activeCatId())||catIdle||$('#room').classList.contains('is-walking')||!ROOM_IDLE_LINES[kind])return false;
  if(kind==='roll'&&roomMovement&&!['home','cushion'].includes(roomMovement.kind))kind='groom';
+ if(!roomMovement&&state.familyRest&&state.familyRest.key!=='floor')kind=furnitureSafeIdleKind(kind,true,state.familyRest.key==='cushion');
  if(['bed','furniture','cushion','window','shelf','wallShelf'].includes(roomMovement?.kind)&&['stretch','lie'].includes(kind))kind='yawn';
  if(kind==='happySway'&&typeof catNeeds==='function'&&catNeeds().length)kind='loaf';
  catIdle={kind,elapsed:0,duration:roomIdleDuration(kind)};state.roomIdle=catIdle;if(kind==='groom')nextGroomAt=Date.now()+35000+Math.random()*20000;nextRoomActivity=Math.max(nextRoomActivity,Date.now()+catIdle.duration*1000);state.roomNextActivity=nextRoomActivity;$('#moodText').textContent=ROOM_IDLE_LINES[kind];return true;

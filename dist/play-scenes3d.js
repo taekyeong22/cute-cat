@@ -1,4 +1,4 @@
-import {T,group,mesh,mat,box,ball,sphere,cyl,cone,line,star,flower,fish,objectModel,createCat} from './models3d.js?v=109';
+import {T,group,mesh,mat,box,ball,sphere,cyl,cone,line,star,flower,fish,objectModel,createCat} from './models3d.js?v=111';
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
 const bevelCache=new Map();
 function softBox(p,c,x,y,z,w,h,d,r=.04){
