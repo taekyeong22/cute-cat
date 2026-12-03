@@ -1,5 +1,5 @@
 'use strict';
-MINI_GAMES.push({id:'tetris',icon:'🧩',name:'냥냥 테트리스',desc:'블록을 돌려 가로줄을 채워요',time:'90초 · 8줄 도전',reward:'지운 줄 × 5 냥 + 성공 보너스 20 냥',instructions:'← →로 이동, ↑로 회전, ↓로 내리기, Space로 바로 떨어뜨려요. 화면 버튼으로도 조작할 수 있어요. 90초 안에 8줄을 지워봐요!'});
+MINI_GAMES.push({id:'tetris',icon:'🧩',name:'냥냥 테트리스',desc:'블록을 돌려 가로줄을 채워요',time:'90초 · 8줄 도전',reward:'기본 10 냥 + 지운 줄 × 5 냥 + 성공 보너스 20 냥',instructions:'← →로 이동, ↑로 회전, ↓로 내리기, Space로 바로 떨어뜨려요. 화면 버튼으로도 조작할 수 있어요. 90초 안에 8줄을 지워봐요!'});
 const startBeforeBlocks=startExtraMiniGame;
 startExtraMiniGame=function(id){if(id==='tetris')startTetrisGame();else startBeforeBlocks(id);};
 function startTetrisGame(){

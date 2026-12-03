@@ -1,5 +1,5 @@
 'use strict';
-MINI_GAMES.push({id:'merge2048',icon:'🔢',name:'냥냥 2048',desc:'같은 숫자를 합쳐 2048을 만들어요',time:'시간 제한 없음 · 이어하기',reward:'8번 이동 후 보상 받기 가능',instructions:'화면을 상하좌우로 밀거나 방향 버튼·키보드 방향키로 타일을 움직여요. 같은 숫자가 한 번씩 합쳐져요. 8번 이상 움직이면 보상을 받고 마칠 수 있고, 중간에 닫아도 이어할 수 있어요.'});
+MINI_GAMES.push({id:'merge2048',icon:'🔢',name:'냥냥 2048',desc:'같은 숫자를 합쳐 2048을 만들어요',time:'시간 제한 없음 · 이어하기',reward:'기본 10 냥 + 점수 보상 · 8번 이동 후 받기',instructions:'화면을 상하좌우로 밀거나 방향 버튼·키보드 방향키로 타일을 움직여요. 같은 숫자가 한 번씩 합쳐져요. 8번 이상 움직이면 보상을 받고 마칠 수 있고, 중간에 닫아도 이어할 수 있어요.'});
 const startBeforeMerge=startExtraMiniGame;
 startExtraMiniGame=function(id){if(id==='merge2048')startMergeGame();else startBeforeMerge(id);};
 function startMergeGame(){

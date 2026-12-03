@@ -43,6 +43,7 @@ function touchRoomCat(id=activeCatId()){
  if($('#decorStudio').open)return selectFamilyCat(id,{allowStudio:true});
  if(serving||catCarry||careMode||churuActive||dentalActive||nailsActive||bathActive||bathInProgress())return false;
  const changed=id!==activeCatId();if(changed&&!selectFamilyCat(id))return false;
+ if(familyCount()<=1){tappedCatId=null;return openLoveCare();}
  if(changed||tappedCatId!==id){tappedCatId=id;return true;}
  const opened=openLoveCare();if(opened)tappedCatId=null;return opened;
 }

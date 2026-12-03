@@ -1,8 +1,8 @@
 'use strict';
 MINI_GAMES.push(
- {id:'jump',icon:'🐈',name:'우다다 점프',desc:'달리는 고양이와 상자를 폴짝 넘어요',time:'25초 · 하트 3개',reward:'넘은 장애물 × 4 냥',instructions:'상자가 다가오면 점프! 점프 버튼이나 Space / ↑로 뛰어요. 하트 3개를 잃으면 종료돼요.'},
- {id:'maze',icon:'🧭',name:'간식 찾는 냥냥 미로',desc:'새로운 미로에서 생선을 모아 집으로!',time:'45초',reward:'생선 × 8 냥 + 도착 12 냥',instructions:'방향 버튼이나 키보드 방향키로 이동해요. 생선 3개를 찾아 집에 도착하세요! 생선을 다 모으기 전에도 도착할 수 있어요.'},
- {id:'sequence',icon:'🐾',name:'냥냥 앞발 따라하기',desc:'고양이가 보여준 순서를 기억해 톡톡',time:'50초 · 4라운드',reward:'성공 라운드 × 8 냥',instructions:'반짝이는 그림의 순서를 보고 똑같이 눌러요. 키보드 1~4로도 선택할 수 있어요. 4라운드, 실수 기회는 3번이에요.'}
+ {id:'jump',icon:'🐈',name:'우다다 점프',desc:'달리는 고양이와 상자를 폴짝 넘어요',time:'25초 · 하트 3개',reward:'기본 10 냥 + 넘은 장애물 × 4 냥',instructions:'상자가 다가오면 점프! 점프 버튼이나 Space / ↑로 뛰어요. 하트 3개를 잃으면 종료돼요.'},
+ {id:'maze',icon:'🧭',name:'간식 찾는 냥냥 미로',desc:'새로운 미로에서 생선을 모아 집으로!',time:'45초',reward:'기본 10 냥 + 생선 × 8 냥 + 도착 12 냥',instructions:'방향 버튼이나 키보드 방향키로 이동해요. 생선 3개를 찾아 집에 도착하세요! 생선을 다 모으기 전에도 도착할 수 있어요.'},
+ {id:'sequence',icon:'🐾',name:'냥냥 앞발 따라하기',desc:'고양이가 보여준 순서를 기억해 톡톡',time:'50초 · 4라운드',reward:'기본 10 냥 + 성공 라운드 × 8 냥',instructions:'반짝이는 그림의 순서를 보고 똑같이 눌러요. 키보드 1~4로도 선택할 수 있어요. 4라운드, 실수 기회는 3번이에요.'}
 );
 function startExtraMiniGame(id){if(id==='jump')startJumpGame();if(id==='maze')startMazeGame();if(id==='sequence')startSequenceGame();}
 function startJumpGame(){
