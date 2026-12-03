@@ -21,8 +21,8 @@
 
 ## 주소·저장 호환성
 
-- 기존 사이트: https://nyang-day-taek-1028.hf6s24r9jf.chatgpt.site
-- 기존 프로젝트 식별자는 `.openai/hosting.json`을 그대로 사용한다. 새 사이트 생성, 주소·공개 범위 변경을 하지 않는다.
+- 사이트: https://taekyeong22.github.io/cute-cat/ (GitHub Pages, `main` push 시 `.github/workflows/pages.yml`이 `dist/`를 배포)
+- 주소가 바뀌면 브라우저 저장(출처별 localStorage)이 이어지지 않으므로 배포 주소를 임의로 바꾸지 않는다.
 - 주 저장 키는 `nyang-day-v1`, 저장 형식은 `version: 1`이다. 함께한 날짜 보조 키 `nyang-day-first-start-v1`도 유지한다.
 - 저장은 같은 사이트 출처의 브라우저 `localStorage`를 사용한다. 기존 저장값 삭제·초기화, 키 변경, 데이터 없는 상태로 덮어쓰기를 하지 않는다.
 - 필드나 형식을 변경해야 할 때는 기존 저장을 읽는 호환 처리와 필요한 마이그레이션을 함께 구현한다. 성장 데이터의 `xpCurve`와 저장 전체의 `version`은 별개다.

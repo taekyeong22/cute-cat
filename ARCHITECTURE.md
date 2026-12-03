@@ -5,7 +5,7 @@
 ## 실행·배포 구조
 
 - 빌드 단계나 패키지 설치 없이 `dist/`를 제공하는 HTML/CSS/JavaScript 정적 사이트다.
-- `.openai/hosting.json`의 기존 `project_id`, `static.directory: "dist"`가 배포 기준이다.
+- GitHub Pages로 배포한다. `.github/workflows/pages.yml`이 `main` 브랜치의 `dist/`를 그대로 올린다.
 - `dist/index.html`은 화면·대화상자 DOM, CSS 참조, 클래식 스크립트 순서와 마지막 `scene3d.js` 모듈 진입점을 정의한다.
 - 클래식 스크립트는 `state`, `$`, 기능 함수 등 전역 바인딩을 공유한다. `game.js`는 하단에서 상태를 읽고 초기화한다. 3D ES 모듈도 이 바인딩을 참조한다. 로드 순서·공개 이름을 임의로 바꾸지 않는다.
 - `dist/`는 생성 결과만 들어가는 폴더가 아니라 **현재 편집·배포하는 원본**이다. 일반적인 번들러 프로젝트처럼 재생성하거나 지우지 않는다.

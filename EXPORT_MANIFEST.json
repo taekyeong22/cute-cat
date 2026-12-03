@@ -13,7 +13,6 @@
     "MOTION_TEST_REPORT.md"
   ],
   "files": {
-    ".openai/hosting.json": "f7dd0eb7ccee631cda7eb25ea513fa526aa56b3bfff356165c34308ee94ad13c",
     "AGENTS.md": "6aac1d72b045fce0c0121ba2ce4a26ffac6af391baaa14181b1c83a5511d3465",
     "ARCHITECTURE.md": "6b36cb853454dfd5a8ab51b079932d0162905d6bf80e4cb50b0b2dd011b25911",
     "BEHAVIOR_PROBABILITIES.md": "a48107b6b9fa3aa76f4217acd676b7384867d2e9fc84fae37d256acd187087de",
