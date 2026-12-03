@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+let active='first',opens=0,selects=0;
+const noop=()=>{},listeners=new Map(),motion={kind:'home',token:'keep-walking'},data={first:{name:'모찌',roomMotion:motion},second:{name:'두부',roomMotion:{kind:'furniture'}}};
+const ctx=vm.createContext({state:data.first,document:{addEventListener:(type,fn)=>{const callbacks=listeners.get(type)||[];callbacks.push(fn);listeners.set(type,callbacks);}},$:()=>({open:false}),careMode:null,churuActive:false,dentalActive:false,nailsActive:false,bathActive:false,bathInProgress:()=>false,activeCatId:()=>active,selectFamilyCat:id=>{selects++;active=id;ctx.state=data[id];for(const fn of listeners.get('family-selected')||[])fn();return true;},openLoveCare:()=>{if(ctx.state.sleeping)return false;opens++;ctx.careMode='pet';return true;}});
+vm.runInContext(fs.readFileSync(new URL('../dist/serving.js',import.meta.url),'utf8'),ctx);
+assert(ctx.touchRoomCat('first'));assert.equal(opens,0,'First tap only selects, even when the cat was initially active');assert.equal(data.first.roomMotion,motion,'Selecting never stops its current action');
+assert(ctx.touchRoomCat('first'));assert.equal(opens,1);assert.equal(ctx.careMode,'pet');assert.equal(ctx.touchRoomCat('second'),false,'An open care session cannot switch owners');
+ctx.careMode=null;assert(ctx.touchRoomCat('first'));assert.equal(opens,1,'Closing love care restarts the two-tap sequence');
+assert(ctx.touchRoomCat('second'));assert.equal(active,'second');assert.equal(opens,1);assert.equal(selects,1);assert.equal(data.first.roomMotion,motion,'First and second selection preserve the other cat too');
+assert(ctx.touchRoomCat('second'));assert.equal(opens,2,'Only the second tap on the newly selected cat opens love care');
+ctx.careMode=null;assert(ctx.touchRoomCat('second'));for(const fn of listeners.get('family-selected')||[])fn();assert(ctx.touchRoomCat('second'));assert.equal(opens,2,'A profile selection clears stale room taps');assert(ctx.touchRoomCat('second'));assert.equal(opens,3);
+ctx.careMode=null;data.first.sleeping=true;assert(ctx.touchRoomCat('first'));assert.equal(active,'first');assert.equal(opens,3);assert.equal(ctx.touchRoomCat('first'),false,'A second tap respects the existing sleeping guard');assert.equal(opens,3);
+console.log('Passed: first-tap selection, second-tap love care, both cat IDs, modal/sleep guards, stale-tap reset and preserved ongoing actions.');

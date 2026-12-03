@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const context=vm.createContext({state:{xp:0}});vm.runInContext(fs.readFileSync(new URL('../dist/growth.js',import.meta.url),'utf8'),context);const run=s=>vm.runInContext(s,context);
+let previous=0;for(let level=1;level<=50;level++){const required=run(`xpRequired(${level})`);assert(required>previous,'Every higher level costs more');previous=required;run(`state={xp:xpThreshold(${level}),xpCurve:3};`);assert.equal(run('growthProgress().level'),level);assert.equal(run('growthProgress().current'),0);run('state.xp+=xpRequired(growthProgress().level)-1;');assert.equal(run('growthProgress().level'),level);assert(!run('growthProgress().complete'));}
+run('state={xp:MAX_XP-1,xpCurve:3};');assert.equal(run('growthProgress().level'),50);assert(!run('growthProgress().complete'),'Reaching level 50 is not full completion');run('state.xp++;');assert(run('growthProgress().complete'));assert.equal(run('growthProgress().current'),run('xpRequired(50)'));
+for(const level of [1,10,25,40,49]){run(`state={xp:(${level}-1)*50+25};initGrowthState();`);assert.equal(run('growthProgress().level'),level);assert(Math.abs(run('growthProgress().current/growthProgress().required')-.5)<.01);const once=run('state.xp');run('initGrowthState();');assert.equal(run('state.xp'),once,'Migration runs only once');}
+run('state={xp:2450};initGrowthState();');assert.equal(run('growthProgress().level'),50);assert.equal(run('growthProgress().current'),0);assert(!run('growthProgress().complete'),'An old level-50 save still fills the new final bar');
+console.log('Passed: strictly increasing requirements at all 50 levels, exact thresholds, final-level completion gate, old level/progress migration and idempotent reload.');
+
+for(const level of [1,10,25,40,50]){const need=n=>80+(n-1)*12+Math.round((n-1)**2*.35);let threshold=0;for(let n=1;n<level;n++)threshold+=need(n);run(`state={xp:${threshold+need(level)*.65},xpCurve:2};initGrowthState();`);assert.equal(run('growthProgress().level'),level);assert(Math.abs(run('growthProgress().current/growthProgress().required')-.65)<.015);}
+let oldMax=0;for(let n=0;n<50;n++)oldMax+=80+n*12+Math.round(n*n*.35);run(`state={xp:${oldMax},xpCurve:2};initGrowthState();`);assert(run('growthProgress().complete'),'Completed adult saves retain adoption eligibility');assert.equal(run('xpRequired(1)'),70);assert.equal(run('xpRequired(50)'),168);

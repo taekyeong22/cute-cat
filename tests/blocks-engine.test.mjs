@@ -1,0 +1,9 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const ctx=vm.createContext({});new vm.Script(fs.readFileSync(new URL('../dist/blocks-engine.js',import.meta.url),'utf8')).runInContext(ctx);const blocks=vm.runInContext('NyangBlocks',ctx);
+const empty=()=>Array.from({length:20},()=>Array(10).fill(0));
+{const g=blocks.create(()=>.42),seen=new Set();for(let i=0;i<7;i++){seen.add(g.piece.cells.flat().find(Boolean));g.drop();g.board=empty();}assert.equal(seen.size,7,'The shuffled bag supplies all seven tetrominoes');}
+{const g=blocks.create();g.board=empty();for(const y of [18,19])g.board[y]=Array(10).fill(6);for(const y of [18,19])for(const x of [4,5])g.board[y][x]=0;g.piece={cells:[[2,2],[2,2]],x:4,y:18};assert.equal(g.lock(),2);assert.equal(g.lines,2);assert.equal(g.score,300);assert.equal(g.board.length,20);assert(g.board.every(r=>r.every(v=>!v)),'Both completed rows are removed together');}
+{const g=blocks.create();g.piece={cells:[[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]],x:-1,y:5};assert(g.rotate());assert(g.fits(g.piece.cells,g.piece.x,g.piece.y));assert(g.piece.x>=0,'Rotation kicks away from a wall');g.piece={cells:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],x:3,y:18};assert(g.rotate());assert(g.piece.y<=16,'Rotation can lift a long piece off the floor');}
+{const g=blocks.create();const y=g.ghostY();assert(y>g.piece.y);g.drop();assert.equal(g.board.flat().filter(Boolean).length,4);assert(g.score>0);assert(!g.over);}
+{const g=blocks.create();g.board[0]=Array(10).fill(7);g.piece={cells:[[2,2],[2,2]],x:4,y:-1};g.step();assert(g.over,'Locking above the top ends the game');assert.equal(g.board.length,20);assert(!g.move(1,0)&&!g.rotate());}
+console.log('Passed: seven-piece bag, row clears, scoring, wall/floor rotation, hard drop, ghost position and top-out.');

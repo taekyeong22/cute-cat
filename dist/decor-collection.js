@@ -1,0 +1,30 @@
+'use strict';
+// Every item has its own 3D geometry and uses the existing saved wardrobe.
+DECOR_ITEMS.push(
+ {id:'furniture-hammock',slot:'furniture',kind:'hammock',name:'우드 해먹',desc:'나무 프레임 사이 포근하게 걸린 해먹',price:65,color:'#b3c4af'},
+ {id:'furniture-chair',slot:'furniture',kind:'roundchair',name:'동그란 라운지 체어',desc:'둥근 등받이에 기대 식빵을 구워요',price:70,color:'#d7b3aa'},
+ {id:'furniture-perch',slot:'furniture',kind:'catperch',name:'달구름 캣타워',desc:'둥근 구름 방석과 두 개의 발판',price:95,color:'#b7b9d0'},
+ {id:'bed-donut',slot:'bed',kind:'donutbed',name:'크림 도넛 침대',desc:'동그란 테두리에 몸을 기대는 낮잠 자리',price:45,color:'#d4b795'},
+ {id:'toy-track',slot:'toy',kind:'balltrack',name:'빙글빙글 공 트랙',desc:'트랙 안의 작은 공을 앞발로 굴려요',price:35,color:'#a5bdc5'},
+ {id:'toy-spring',slot:'toy',kind:'springtoy',name:'통통 나비 장난감',desc:'톡 치면 나비가 용수철 위에서 흔들려요',price:30,color:'#b7a8cd'},
+ {id:'toy-fish',slot:'toy',kind:'plushfish',name:'통통 물고기 인형',desc:'앞발로 치거나 입에 물고 옮기는 친구',price:25,color:'#dcb9a0'},
+ {id:'art-cat',slot:'wallart',kind:'frame-cat',name:'고양이 초상화',desc:'동그란 얼굴의 작은 고양이 그림',price:25,color:'#b9bfa3'},
+ {id:'art-moon',slot:'wallart',kind:'frame-moon',name:'달과 구름 액자',desc:'밤하늘의 달과 구름이 담긴 액자',price:30,color:'#9faec3'},
+ {id:'art-daisy',slot:'wallart',kind:'daisy-mirror',name:'데이지 거울',desc:'꽃잎 테두리와 은빛 거울로 벽을 꾸며요',price:35,color:'#e5ce92'},
+ {id:'ornament-clouds',slot:'ornament',kind:'cloudmobile',name:'둥실 구름 모빌',desc:'작은 별과 구름이 벽 위에 나란히',price:35,color:'#cedde0'},
+ {id:'ornament-lanterns',slot:'ornament',kind:'lanterns',name:'동그란 종이등',desc:'살구·크림·민트 색 종이등 장식',price:40,color:'#dfb7a2'},
+ {id:'outfit-cardigan',slot:'outfit',kind:'cardigan',name:'버터 단추 가디건',desc:'크림 테두리와 나무 단추가 달린 니트',price:40,color:'#d9c790'},
+ {id:'outfit-sailor',slot:'outfit',kind:'sailor',name:'하늘 세일러 셔츠',desc:'흰 세일러 칼라와 작은 파란 리본',price:45,color:'#a5bfd3'},
+ {id:'outfit-raincoat',slot:'outfit',kind:'raincoat',name:'노란 오리 우비',desc:'등에 작은 오리 얼굴이 달린 노란 우비',price:45,color:'#e2c76e'},
+ {id:'outfit-berry',slot:'outfit',kind:'dress-berry',name:'딸기 우유 드레스',desc:'딸기 브로치와 크림색 둥근 옷깃',price:45,color:'#dca9b2'},
+ {id:'head-straw',slot:'head',kind:'strawhat',name:'소풍 밀짚모자',desc:'넓은 챙과 살구색 리본이 있는 모자',price:35,color:'#d9c18d'},
+ {id:'head-beanie',slot:'head',kind:'beanie',name:'방울 니트 모자',desc:'동그란 방울과 접힌 니트 챙',price:30,color:'#b4b4cd'},
+ {id:'head-frog',slot:'head',kind:'froghat',name:'개구리 모자',desc:'귀 위에 동그란 개구리 눈이 쏙',price:35,color:'#abc195'},
+ {id:'head-party',slot:'head',kind:'partyhat',name:'생일 꼬깔모자',desc:'별과 작은 방울이 달린 파티 모자',price:30,color:'#d8b0ba'},
+ {id:'head-phones',slot:'head',kind:'headphones',name:'폭신 헤드폰',desc:'동그란 귀마개와 크림색 헤어밴드',price:35,color:'#a8c4c4'},
+ {id:'neck-pearl',slot:'neck',kind:'pearls',name:'진주 꽃 목걸이',desc:'작은 진주 구슬과 데이지 장식',price:30,color:'#eee2c8'},
+ {id:'neck-tie',slot:'neck',kind:'tie',name:'꼬마 체크 넥타이',desc:'깜찍한 매듭 아래 작은 넥타이',price:25,color:'#a3b6a3'},
+ {id:'neck-lace',slot:'neck',kind:'lace',name:'레이스 케이프 칼라',desc:'꽃잎처럼 둥근 크림색 레이스 옷깃',price:30,color:'#f1e4cc'},
+ {id:'back-pack',slot:'back',kind:'backpack',name:'도토리 소풍 가방',desc:'둥근 주머니와 작은 버클이 달린 배낭',price:35,color:'#ba9d7e'},
+ {id:'back-ribbon',slot:'back',kind:'backbow',name:'커다란 등 리본',desc:'등 뒤에서 살랑이는 라벤더 리본',price:30,color:'#bcadce'}
+);

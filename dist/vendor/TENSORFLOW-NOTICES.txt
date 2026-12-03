@@ -1,0 +1,16 @@
+Photo coat recognition uses the TensorFlow.js DeepLab v3 MobileNet-v2 PASCAL model.
+All processing occurs in a local Web Worker. Images are never sent to a service.
+
+TensorFlow.js 4.22.0 and WASM backend 4.22.0:
+https://www.npmjs.com/package/@tensorflow/tfjs/v/4.22.0
+https://github.com/tensorflow/tfjs
+
+DeepLab library 0.2.2:
+https://www.npmjs.com/package/@tensorflow-models/deeplab/v/0.2.2
+https://github.com/tensorflow/tfjs-models/tree/master/deeplab
+
+PASCAL v1 model, official TensorFlow Hub distribution:
+https://tfhub.dev/tensorflow/tfjs-model/deeplab/pascal/1/default/1
+
+Copyright Google LLC. Apache License 2.0; see TENSORFLOW-LICENSE.txt
+and the license notices included in the vendored JavaScript bundles.

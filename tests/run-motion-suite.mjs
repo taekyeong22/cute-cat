@@ -1,0 +1,6 @@
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+const names=['cat-motion','cat-idle','groom-bug','room-pose-transition','room-posture-regression','room-action-integration','family-play-contact','family-care-poses','room-transition-recovery','room-carry-groom','room-collision-stability','facility-contact','interaction-arrival','meal-approach-recovery','room-care-regression','meal-arrival','food-serving','family-isolation','growth-variety-regression','walking-ground','cat-ground','bath','nails','play-scenes','social-size-drop','meal-affection-poses','rest-surfaces','room-action-continuity','room-wand-continuity','review-motion-regression'];
+const results=[];
+for(let i=0;i<names.length;i+=2)await Promise.all(names.slice(i,i+2).map(name=>new Promise(resolve=>{const child=spawn(process.execPath,[fileURLToPath(new URL('./'+name+'.test.mjs',import.meta.url))],{stdio:['ignore','pipe','pipe']});let output='';child.stdout.on('data',v=>output+=v);child.stderr.on('data',v=>output+=v);child.on('exit',code=>{results.push({name,code});console.log(name+': '+(code===0?'PASS':'FAIL\n'+output.trim()));resolve();});})));
+console.log(`Motion suites: ${results.filter(r=>r.code===0).length}/${results.length} passed.`);if(results.some(r=>r.code!==0))process.exitCode=1;

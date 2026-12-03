@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import '../dist/fur-colors.js';
+import '../dist/fur-lighting.js';
+import '../dist/fur-registration.js';
+import '../dist/fur-design.js';
+import '../dist/photo-patterns.js';
+import '../dist/coat-templates.js';
+import {createCat} from '../dist/models3d.js';
+import {applyPlayPose} from '../dist/poses3d.js';
+
+const C=NyangCoatTemplates,F=NyangFur,P=NyangPattern,colors=['#f0e9dc','#b5885c','#34383a'];
+const source=F.paletteFromClusters(colors.map((c,i)=>({rgb:F.rgb(c),lab:F.lab(F.rgb(c)),ratio:[.6,.3,.1][i]})));
+source.photoPattern=P.sanitize({version:2,size:32,colors,head:P.pack(new Uint8Array(1024).fill(2)),body:P.pack(new Uint8Array(1024).fill(3)),fit:{head:'silhouette',body:'silhouette'},regions:{head:{x:0,y:0,w:1,h:.5},body:{x:0,y:.5,w:1,h:.5}},estimatedBody:false});
+const before=JSON.stringify(source),maps=new Map();
+for(const type of C.types){
+ const roles=C.defaults(type.id,colors),coat=C.apply(source,type.id,roles,colors);
+ assert(coat,'A valid '+type.name+' template is available');assert.equal(coat.coatTemplate.id,type.id);assert.equal(coat.pattern,type.pattern);assert(coat.name.includes(type.name),'The selected coat type is visible in the cat label');
+ assert.deepEqual(coat.coatTemplate.sourceColors,colors,'Keep the actual photo swatches separate from chosen role colors');
+ assert(coat.photoPattern.colors.length<=3);assert(coat.photoPattern.colors.every(c=>Object.values(roles).includes(c)),'Only selected fur-role colors enter the template');
+ assert.deepEqual(F.sanitizePalette(JSON.parse(JSON.stringify(coat))),coat,'Saving and reloading retains the selected type, roles and shape');
+ const sameColorsDifferentPhoto={...source,photoPattern:{...source.photoPattern,head:source.photoPattern.body,body:source.photoPattern.head}};
+ assert.deepEqual(C.apply(sameColorsDifferentPhoto,type.id,roles,colors).photoPattern,coat.photoPattern,'Template shapes ignore misleading photographic contours');
+ const cat=createCat(1,{fur:'qa'},id=>id==='qa'?{furPalette:coat}:null),plain=createCat(1),face=cat.userData.cat.head.children[0],original=plain.userData.cat.head.children[0];
+ assert.deepEqual(Array.from(face.geometry.attributes.position.array),Array.from(original.geometry.attributes.position.array),'Cat geometry is retained');
+ assert(cat.userData.cat.skinParts[0].visible,'The undressed body stays visible');assert(cat.userData.cat.skinParts[0].material.map,'The seated torso receives the selected pattern');assert(face.material.map.image.width>=512);assert.equal(cat.userData.cat.coat.eyes,'#473d32','Photo eyes are never imported');
+ applyPlayPose(cat,'yarn',.4);assert(cat.userData.cat.quad.body.material.map,'The same chosen coat covers the play pose too');
+ maps.set(type.id,coat.photoPattern);
+}
+assert.equal(JSON.stringify(source),before,'Trying templates does not mutate the photo analysis');
+const roles={base:colors[0],mark:colors[1],accent:colors[2]},calico=C.apply(source,'calico',roles,colors);
+assert.equal(P.at(calico.photoPattern,'head',.12,.15),roles.mark);assert.equal(P.at(calico.photoPattern,'head',.9,.2),roles.accent);assert.equal(P.at(calico.photoPattern,'head',.5,.5),roles.base);
+assert.equal(P.at(calico.photoPattern,'body',.02,.3),roles.mark);assert.equal(P.at(calico.photoPattern,'body',.95,.7),roles.accent);
+const stripes={base:'#a2a69d',mark:'#4c514a',light:'#e9e6d8'},mackerel=C.apply(source,'mackerel',stripes,colors),cheese=C.apply(source,'cheese',stripes,colors);
+assert.equal(P.at(mackerel.photoPattern,'head',.5,.1),stripes.mark);assert.equal(P.at(mackerel.photoPattern,'body',.87,.272),stripes.mark,'Mackerel stripes exist on the torso');
+assert.notEqual(mackerel.photoPattern.body,cheese.photoPattern.body,'Cheese and mackerel have different stripe layouts, even with identical colors');
+const recolored=C.apply(source,'calico',{...roles,mark:'#a787ce'},colors);assert.equal(P.at(recolored.photoPattern,'head',.12,.15),'#a787ce','A chosen color changes its own pattern region');assert.equal(P.at(recolored.photoPattern,'head',.9,.2),roles.accent,'Other regions retain their colors');
+const oneColor=['#be976a'],single=C.defaults('cheese',oneColor);assert.notEqual(single.base,single.mark,'A one-color photo can still produce visible stripes using a labeled helper color');assert.deepEqual(C.apply(source,'cheese',single,oneColor).coatTemplate.sourceColors,oneColor,'Helper colors are not misrepresented as photo swatches');
+assert.equal(C.apply(source,'unknown',roles,colors),null);assert.equal(C.apply(source,'calico',{...roles,mark:'url(bad)'},colors),null);
+assert.equal(F.sanitizePalette({...calico,coatTemplate:{...calico.coatTemplate,id:'unknown'}}),null);assert.equal(F.sanitizePalette({...calico,pattern:'solid'}),null);
+console.log('Passed: all six selectable coat types; explicit photo-color roles; calico region colors; head/body tabby stripes; distinct cheese/mackerel shapes; original geometry and eyes; play pose coverage; persistence; helper-color labeling and invalid-data rejection.');

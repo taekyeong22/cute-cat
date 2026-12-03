@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+let now=1_800_000_000_000,cancelled=0,lag=0;
+const noop=()=>{},nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{open:false,textContent:'',hidden:false,classList:{add:noop,remove:noop,contains:()=>false,toggle:noop},setAttribute:noop,scrollIntoView:noop,style:{setProperty:noop},getBoundingClientRect:()=>({left:0,top:0,width:900,height:545}),getScreenCTM:()=>({a:1,b:0,c:0,d:1,e:0,f:0})});return nodes.get(id);};
+const cat=name=>({name,full:70,joy:80,clean:80,energy:80,sleeping:false,litter:{nextVisit:now+60000,waste:[],serial:0,cleanDebt:0}}),other=cat('두부'),state={...cat('모찌'),coins:500,owned:[],quests:{play:0},family:{activeId:'first',extra:{bed:'bed-house',tower:'tree'},cats:[{id:'first',data:{}},{id:'second',data:other}]}};
+const context=vm.createContext({state,Date:class extends Date{static now(){return now;}},document:{hidden:false,visibilityState:'visible',addEventListener:noop,querySelector:()=>null},window:{addEventListener:noop},$:node,clearTimeout:noop,careMode:null,churuActive:false,dentalActive:false,nailsActive:false,bathActive:false,bathInProgress:()=>false,save:noop,commit:noop,sound:noop,toast:noop,say:noop,progress:noop,questEvent:noop,renderDailyMissions:noop,renderStats:noop,stopCareMode:noop,clamp:n=>Math.min(100,Math.max(0,n)),tryAutomaticDrinking:()=>false,drinkingCats:()=>[{id:'first',data:state},{id:'second',data:other}]});
+const run=s=>vm.runInContext(s,context);
+for(const file of ['decor.js','extras.js','decor-more.js','customize.js','decor-collection.js','room-life.js','room-play.js','family.js'])run(fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'));
+Object.assign(context,{cancelAntic:()=>cancelled++,getLag:()=>lag});
+run("state.decor={...DEFAULT_DECOR};initRoomPlayState();roomSceneApi={describe:()=>null,prepareAntic:()=>({duration:7.2,impactAt:2.25,itemId:'yarn',moved:{itemId:'yarn',position:[0,.06,1],rotation:[0,0,0]}}),cancelAntic,motionLag:getLag};");
+const deadline=state.litter.nextVisit;
+assert(run("startLitterVisit('first',false)"));assert.equal(state.roomMotion.kind,'toilet-refusal');assert(!state.litterVisit);assert.equal(state.litter.nextVisit,deadline);assert.equal(state.litter.waste.length,0,'Unwanted placement never creates waste');
+run('state.roomMotion.done=true;finishLitterRefusal("first");');assert.equal(state.roomMotion,null);
+assert(!run("startLitterVisit('first',true)"),'Automatic visits remain blocked until the actual need');
+now=deadline+1;assert(run("startLitterVisit('first',false)"));assert.equal(state.litterVisit.phase,'approach');run('markLitterArrival();');now+=2401;run('updateLitterVisits();');assert.equal(state.litter.waste.length,1,'A due placement still follows the normal squat and cover process');assert.equal(state.litterVisit.phase,'cover');now+=3401;run('updateLitterVisits();');assert.equal(state.litterVisit.phase,'exit','Covering is followed by exiting, not an in-tray idle action');run('state.litterVisit.done=true;updateLitterVisits();');assert.equal(state.litterVisit,null);
+
+assert(run("startRoomAntic('carry','yarn')"));run("catAntic.elapsed=3;catAntic.committed=true;catAntic.paired=true;state.roomMess.objects.yarn={itemId:'yarn',position:[1,.06,1],rotation:[0,0,0]};familyPair={kind:'chase',leadId:'first',otherId:'second',elapsed:2,duration:8};");
+const antic=run('catAntic'),pair=run('familyPair');assert(run("restoreRoomObject('yarn')"));assert.equal(run('catAntic'),antic);assert.equal(run('familyPair'),pair);assert.equal(cancelled,0,'Restoring never cancels the cat or its paired interaction');assert(antic.restored);assert(!state.roomMess.objects.yarn);
+lag=.8;run('advanceRoomPlay(.05);advanceFamilyPair(.05);');assert(antic.elapsed>3&&pair.elapsed>2,'Restoration path changes do not freeze the action clocks');lag=0;
+run('stopFamilyPair();');for(let i=0;i<100;i++)run('advanceRoomPlay(.05);');assert(!state.roomMess.objects.yarn,'Finishing the old action cannot put a restored object back on the floor');
+run('stopRoomMovement(false);state.decor.furniture="furniture-catwheel";');assert(run('decorItem("furniture-catwheel").slot')==='furniture');assert(!run('familyRestKeys().includes("furniture")'),'A wheel is not a sleeping surface');
+other.roomMotion={kind:'furniture',arrived:true};assert(!run('useRoomFurniture("furniture",true)'),'Only one cat can use a wheel at a time');other.roomMotion=null;
+run("roomMovement={kind:'furniture',arrived:true};state.roomMotion=roomMovement;nextGroomAt=Date.now()-1;");assert.equal(run('chooseRoomActivity(.8,.2).type'),'simple','A running cat leaves the wheel through a normal movement instead of grooming inside it');
+console.log('Passed: unwanted toilet placement refuses without waste/timer changes, due visits retain squat/cover, restoration preserves both cat timelines and never re-drops objects, wheel catalog/sleep/occupancy guards.');
