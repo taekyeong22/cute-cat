@@ -19,17 +19,28 @@ for(const kind of ['cushion','furniture','bed','window','wallShelf']){
  assert.equal(held()?.kind,kind,kind+' seat is kept');assert.equal(state.roomMotion?.kind,kind);assert(run('heldSeat()'));
 }
 
-// An existing rest (e.g. after waking on the bed) is kept as well.
-run("roomMovement=null;state.roomMotion=null;state.familyRest={key:'bed',shared:false,side:0,facingYaw:0};stopRoomMovementKeepSeat(false);");
+// An existing rest (e.g. after waking on the bed) is kept as well, while the cat is on it.
+run("roomMovement=null;state.roomMotion=null;state.roomLocation={position:[0,.4,0]};state.familyRest={key:'bed',shared:false,side:0,facingYaw:0};stopRoomMovementKeepSeat(false);");
 assert.equal(state.familyRest?.key,'bed');
+// v116: a stale rest left over while the cat is already down on the floor no longer teleports it back up.
+run("roomMovement=null;state.roomMotion=null;state.roomLocation={position:[0,.05,0]};state.familyRest={key:'furniture',shared:true,side:1,facingYaw:0};stopRoomMovementKeepSeat(false);");
+assert.equal(state.familyRest?.key,'floor','stale rest dropped: it stays on the floor where it is');
 
 // Still walking toward the cushion → stops on the floor as before.
-run("state.familyRest=null;roomMovement={kind:'cushion',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();");
-assert.equal(held(),null);assert.equal(state.familyRest,null);
+run("state.familyRest=null;state.roomLocation={position:[1.5,.05,.4],logicalPosition:[1.5,0,.4],yaw:.3};roomMovement={kind:'cushion',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();");
+assert.equal(held(),null);assert.equal(state.familyRest?.key,'floor','stops on the floor right where it is');assert.deepEqual([...state.familyRest.position],[1.5,0,.4]);
 
-// Floor-only destinations (yarn, toy) never become a seat.
-run("roomMovement={kind:'yarn',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();");
-assert.equal(held(),null);assert.equal(state.familyRest,null);
+// v116: a floor spot the cat has reached (yarn, toy, rug) is kept too: the cat stays where it was.
+run("roomMovement={kind:'yarn',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;nextRoomActivity=Date.now();stopRoomMovementKeepSeat();");
+assert.equal(held()?.kind,'yarn');assert.equal(state.familyRest,null);assert(run('nextRoomActivity')>=Date.now()+9000,'floor spot kept for 10 s');
+// ...and so is the cat wheel.
+run("state.decor.furniture='catwheel';roomMovement={kind:'furniture',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();state.decor.furniture=DEFAULT_DECOR.furniture;");
+assert.equal(held()?.kind,'furniture','wheel kept');
+// Stopped mid-walk on the floor: no seat, but the 10 s stay still applies so it does not wander off.
+run("roomMovement={kind:'toy',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;state.familyRest=null;nextRoomActivity=Date.now();stopRoomMovementKeepSeat();");
+assert.equal(held(),null);assert.equal(state.familyRest?.key,'floor');assert(run('popupStayActive()'));
+run("state.litter={nextVisit:Infinity,waste:[]};nextRoomActivity=Date.now()+5000;roomMovement=null;state.familyRest=null;var started=false;chooseRoomActivity=()=>{started=true;return{type:'idle',kind:'loaf'}};tickRoomLife();");
+assert.equal(run('started'),false,'no new activity during the stay');
 
 // While a care dialog is open the next room activity keeps being postponed, so the cat
 // does not hop off the moment the dialog closes.
@@ -47,19 +58,53 @@ for(const [label,setup,reset]of [['food prep',"serving={kind:'kibble'};","servin
 run("roomMovement={kind:'bed',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;state.familyRest=null;nextRoomActivity=Date.now();stopRoomMovementKeepSeat();");
 assert(run('nextRoomActivity')>=Date.now()+9000,'seat kept for 10 s');assert(run('roomMovement.stayUntil')>=Date.now()+9000);
 // ...also for a shared rest kept after waking together.
-run("roomMovement=null;state.roomMotion=null;state.familyRest={key:'bed',shared:true,side:-1,facingYaw:0};nextRoomActivity=Date.now();stopRoomMovementKeepSeat();");
+run("roomMovement=null;state.roomMotion=null;state.roomLocation={position:[0,.4,0]};state.familyRest={key:'bed',shared:true,side:-1,facingYaw:0};nextRoomActivity=Date.now();stopRoomMovementKeepSeat();");
 assert.equal(state.familyRest?.key,'bed');assert(run('nextRoomActivity')>=Date.now()+9000,'shared rest kept for 10 s');
 
 // Already climbing onto a seat when the popup opens → it finishes the climb and stays.
-run("state.familyRest=null;window.nyang3d={catState:()=>({climbing:true})};roomMovement={kind:'shelf',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();window.nyang3d=undefined;");
+run("state.familyRest=null;window.nyang3d={catState:()=>({climbing:true,ascending:true})};roomMovement={kind:'shelf',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();window.nyang3d=undefined;");
 assert.equal(held()?.kind,'shelf','climbing seat is kept');assert.equal(held()?.arrived,true);
+// ...but still walking over to it (approach) → stops where it is.
+run("state.familyRest=null;state.roomLocation={position:[1,.05,1]};window.nyang3d={catState:()=>({walking:true,climbing:true,ascending:true,ascentPhase:'approach'})};roomMovement={kind:'furniture',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();window.nyang3d=undefined;");
+assert.equal(held(),null,'approach is not a climb');assert.equal(state.familyRest?.key,'floor');
+// v116: just landed (the 200 ms arrival timer has not run yet) → the seat is kept, not dropped to the floor.
+for(const [kind,y]of [['tower2',1.75],['bed',.39],['furniture',1.2]]){
+ run(`state.familyRest=null;state.roomLocation={position:[0,${y},0]};window.nyang3d={catState:()=>({walking:false,climbing:false,supported:true})};roomMovement={kind:'${kind}',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();window.nyang3d=undefined;`);
+ assert.equal(held()?.kind,kind,kind+' landing kept');assert.equal(held()?.arrived,true);
+}
+// ...but a cat hopping down from it is not pulled back up.
+run("state.roomLocation={position:[0,.9,0]};window.nyang3d={catState:()=>({walking:true,climbing:true,descending:true})};roomMovement={kind:'bed',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();window.nyang3d=undefined;");
+assert.notEqual(held()?.kind,'bed');
+// v116: it had just left its seat for something else but is still up there → it stays on the seat.
+run("state.roomLocation={position:[0,1.7,0]};roomMovement={kind:'tower2',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovement(false);roomMovement={kind:'toy',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();");
+assert.equal(held()?.kind,'tower2','just-left seat restored');
 
-// Up on the bookshelf mid-push → the push is cancelled without the hop down and the cat sits on the shelf.
-run("state.decor.shelf='shelf-books';var cancelled=null;roomSceneApi={cancelAntic:stay=>{cancelled=stay;}};roomMovement=null;state.roomMotion=null;state.familyRest=null;state.roomLocation={position:[-2,1.2,-1]};catAntic={kind:'push',key:'shelf-book-1',ownerId:'first',elapsed:1,impactAt:3,duration:7};stopRoomMovementKeepSeat();");
-assert.equal(run('catAntic'),null);assert.equal(run('cancelled'),true,'no hop-down animation');assert.equal(held()?.kind,'shelf');assert.equal(held()?.arrived,true);
+// v116: up on the wall shelf mid-push → the push pauses up there (no cancel, no hop down), even with no floor bookcase.
+run("state.decor.shelf='none';var cancelled=null;roomSceneApi={cancelAntic:stay=>{cancelled=stay;}};roomMovement=null;state.roomMotion=null;state.familyRest=null;state.roomLocation={position:[-2,.9,-1]};catAntic={kind:'push',key:'shelf-book-1',ownerId:'first',elapsed:2.5,impactAt:3.35,duration:7.4};stopRoomMovementKeepSeat();");
+assert.equal(run('catAntic?.kind'),'push','push kept');assert.equal(run('cancelled'),null,'no cancel');assert(run('catAntic.heldUntil')>=Date.now()+9000);
+// While the popup is open the paused push does not advance past the pre-swipe pose and is not stopped.
+run("var drinkingCats=()=>[{id:'first',data:state}],bathInProgress=()=>false,bathActive=false;careMode='pet';for(let i=0;i<40;i++)advanceRoomPlay(.1);");
+assert.equal(run('catAntic?.kind'),'push');assert(run('catAntic.elapsed')<=2.6,'frozen before the swipe');
+// Once the popup is closed and the stay is over the push carries on.
+// A long popup outlasts the first 10 s: the stay counts from closing, not opening.
+run("catAntic.heldUntil=Date.now()-1;holdRoomStay();careMode=null;advanceRoomPlay(.1);");assert(run('catAntic.elapsed')<=2.6,'still waiting after a long popup');
+run("catAntic.heldUntil=Date.now()-1;popupStayUntil.first=0;advanceRoomPlay(.1);advanceRoomPlay(.1);");
+assert(run('catAntic.elapsed')>2.6,'push resumes');run("catAntic=null;");
 // On the floor (e.g. still walking to the shelf) a push stops normally with the hop-down cancel.
 run("roomMovement=null;state.roomMotion=null;state.roomLocation={position:[-2,.05,-1]};catAntic={kind:'push',key:'shelf-book-1',ownerId:'first',elapsed:1,impactAt:3,duration:7};cancelled=null;stopRoomMovementKeepSeat();roomSceneApi=undefined;");
 assert.equal(held(),null);assert.equal(run('cancelled'),false);
+
+// v116, two cats: a popup for one cat does not restart the other cat's timer (that sent it off on a bug
+// hunt that dragged the held cat along), and the held cat cannot be recruited into a shared activity.
+run("state.family.cats.push({id:'second',data:{name:'두부',energy:80,joy:80,full:80,clean:80,roomNextActivity:Date.now()+20000}});roomMovement={kind:'tower2',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;state.familyRest=null;popupStayUntil.first=0;");
+const partnerNext=run("familyCat('second').roomNextActivity");
+run("stopRoomMovementKeepSeat();");
+assert.equal(run("familyCat('second').roomNextActivity"),partnerNext,'partner timer untouched');
+assert.equal(run("familyCanJoinShared('first')"),false,'held cat is not recruited');
+assert.equal(run("familyPopupHeld('second')"),false);
+assert.equal(run("familyPairReady()"),false,'no pair play with a held cat');
+run("popupStayUntil.first=0;");assert.equal(run("familyCanJoinShared('first')"),true,'free again after the stay');
+run("state.family.cats.pop();");
 
 // Closing nails or scooping never cuts short the remaining stay (they used to reset it to 1.8 s).
 const src=file=>fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');

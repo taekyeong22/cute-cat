@@ -91,8 +91,14 @@ function advanceRoomPlay(dt){
  for(const {id,data}of drinkingCats()){const idle=data.roomIdle;if(!idle)continue;idle.elapsed+=delta;if(idle.elapsed>=idle.duration){data.roomIdle=null;data.roomNextActivity=Math.max(Date.now(),data.roomNextActivity||0);completed=true;if(id===activeCatId()){catIdle=null;nextRoomActivity=data.roomNextActivity;}}}
  if(catIdle&&(careMode||churuActive||dentalActive||(typeof nailsActive!=='undefined'&&nailsActive)))stopRoomIdle();
  if(typeof bathInProgress==='function'&&(bathInProgress()||bathActive))return;
- const owner=roomPlayOwnerId();if((catAntic||wandPlay)&&roomInteractionBlockedFor(owner,true)){stopRoomAntic();stopWandPlay();return;}
- if(catAntic){catAntic.elapsed+=delta*.88*((roomSceneApi?.motionLag?.(catAntic.ownerId)||0)>.22&&roomPlayClock>=roomRestoreUntil?0:1);if(catAntic.elapsed>=catAntic.impactAt)recordRoomMess(catAntic);if(catAntic.elapsed>=catAntic.duration){const d=familyCat(catAntic.ownerId);if(d){d.roomNextActivity=Date.now();completed=true;if(catAntic.ownerId===activeCatId())nextRoomActivity=d.roomNextActivity;}catAntic=null;}}
+ // popups that leave roaming alone (game picker, scooping) still pause a push up on the shelf
+ if(catAntic&&!catAntic.heldUntil&&typeof perchedAntic==='function'&&perchedAntic()&&typeof playerPopupOpen==='function'&&playerPopupOpen())catAntic.heldUntil=Date.now()+SEAT_STAY_MS;
+ const owner=roomPlayOwnerId(),anticHeld=!!(catAntic?.heldUntil&&(catAntic.heldUntil>Date.now()||typeof playerPopupOpen==='function'&&playerPopupOpen()||typeof popupStayActive==='function'&&popupStayActive(catAntic.ownerId)));
+ // v116: a book push paused by a popup waits up on the wall shelf, instead of being cut short
+ if(catAntic?.heldUntil&&!anticHeld)catAntic.heldUntil=0;
+ if((catAntic&&!anticHeld||wandPlay)&&roomInteractionBlockedFor(owner,true)){if(!anticHeld)stopRoomAntic();stopWandPlay();if(!anticHeld)return;}
+ if(anticHeld){catAntic.elapsed=Math.max(catAntic.elapsed,Math.min(2.6,catAntic.elapsed+delta*.88));}
+ else if(catAntic){catAntic.elapsed+=delta*.88*((roomSceneApi?.motionLag?.(catAntic.ownerId)||0)>.22&&roomPlayClock>=roomRestoreUntil?0:1);if(catAntic.elapsed>=catAntic.impactAt)recordRoomMess(catAntic);if(catAntic.elapsed>=catAntic.duration){const d=familyCat(catAntic.ownerId);if(d){d.roomNextActivity=Date.now();completed=true;if(catAntic.ownerId===activeCatId())nextRoomActivity=d.roomNextActivity;}catAntic=null;}}
  if(wandPlay&&roomPlayClock-wandPlay.lastMove<.28){const d=familyCat(wandPlay.ownerId),active=Math.min(delta,Math.max(0,d.energy)/.8);wandPlay.activeSeconds+=active;wandPlay.credit+=active;d.joy=clamp(d.joy+active*1.2);d.energy=clamp(d.energy-active*.8);
   if(wandPlay.activeSeconds>=8&&!wandPlay.quest){wandPlay.quest=true;state.quests.play++;questEvent('wand');}
   const other=state.family?.cats.find(r=>r.id!==wandPlay.ownerId);if(other&&familyCanJoinShared(other.id)){const q=familyCat(other.id);q.joy=clamp(q.joy+active*1.2);q.energy=clamp(q.energy-active*.8);}

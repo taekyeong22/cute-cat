@@ -98,7 +98,7 @@ function furnitureTarget(kind){const d=state.decor;if(roomWheelKind(kind))return
 function startRoomRoll(kind='home'){stopRoomIdle();if(roomLifeBusy()||state.sleeping)return false;const ok=useRoomFurniture(kind);if(ok){rollAfterMove=true;roomMovement.roll=true;}return ok;}
 function syncRoomMotionClasses(){const room=$('#room'),m=roomMovement;room.classList.remove('is-walking','using-furniture','pose-kneading','pose-hiding','pose-perching','pose-playing','pose-lounging','pose-toileting');if(m){room.classList.add(m.arrived?'using-furniture':'is-walking');if(m.arrived)room.classList.add('pose-'+m.pose);}}
 function stopRoomMovement(home=true){
- rollAfterMove=false;if(typeof stopFamilyPair==='function')stopFamilyPair();stopRoomIdle();
+ rememberLeftSeat();rollAfterMove=false;if(typeof stopFamilyPair==='function')stopFamilyPair();stopRoomIdle();
  if(catAntic&&(catAntic.ownerId||activeCatId())===activeCatId())stopRoomAntic();if(wandPlay&&(wandPlay.ownerId||activeCatId())===activeCatId())stopWandPlay();
  clearTimeout(roomMoveTimer);roomMoveTimer=null;roomMovement=null;state.roomMotion=null;if(!state.sleeping)state.familyRest=null;syncRoomMotionClasses();if(home)$('#room').classList.remove('room-roaming');nextRoomActivity=Date.now()+4500;state.roomNextActivity=nextRoomActivity;
 }
@@ -106,21 +106,45 @@ function stopRoomMovement(home=true){
 // window, shelves) must stay there: clearing its arrival dropped it to floor height inside the
 // furniture. An arrived perch is kept as is; anything else stops as before.
 const SEAT_KINDS=['bed','bed2','tower2','cushion','furniture','shelf','wallShelf','window'];
-function heldSeat(m=roomMovement){return !!(m&&m.arrived&&SEAT_KINDS.includes(m.kind)&&!(typeof roomWheelKind==='function'&&roomWheelKind(m.kind))&&!(m.kind==='furniture'&&decorItem(state.decor.furniture)?.kind==='scratcher'));}
-// v115: every player popup (care, churu, teeth, nails, food prep, scooping, game picker) keeps the
-// cat where it is, and a kept seat lasts at least SEAT_STAY_MS after the popup closes. A cat already
-// climbing onto a seat, or up on the bookshelf mid-push, stays up instead of hopping back down.
-const SEAT_STAY_MS=10000;
-function holdRoomStay(ms=SEAT_STAY_MS){nextRoomActivity=Math.max(nextRoomActivity,Date.now()+ms);state.roomNextActivity=nextRoomActivity;if(roomMovement)roomMovement.stayUntil=Math.max(roomMovement.stayUntil||0,nextRoomActivity);}
+function heldSeat(m=roomMovement){return !!(m&&m.arrived&&SEAT_KINDS.includes(m.kind));}
+// v116: every player popup keeps the cat exactly where it is and for at least SEAT_STAY_MS after it
+// closes, wherever that is (furniture, cat wheel, rug, toy). Browser tests found four gaps in v115:
+// a cat that had just landed (arrival is only marked by the 200 ms timer) or had just started to
+// leave dropped to floor height inside the furniture; a book push on the wall shelf hopped down;
+// floor spots had no stay; a stale shared rest teleported a cat back onto furniture.
+const SEAT_STAY_MS=10000,LEFT_SEAT_MS=4000,popupStayUntil={},leftSeats={};
+function popupStayActive(id=activeCatId()){return (popupStayUntil[id]||0)>Date.now();}
+function holdRoomStay(ms=SEAT_STAY_MS){nextRoomActivity=Math.max(nextRoomActivity,Date.now()+ms);state.roomNextActivity=nextRoomActivity;popupStayUntil[activeCatId()]=nextRoomActivity;if(roomMovement)roomMovement.stayUntil=Math.max(roomMovement.stayUntil||0,nextRoomActivity);}
 function playerPopupOpen(){return !!(careMode||(typeof churuActive!=='undefined'&&churuActive)||(typeof dentalActive!=='undefined'&&dentalActive)||(typeof nailsActive!=='undefined'&&nailsActive)||(typeof serving!=='undefined'&&serving)||['servingZoom','litterZoom','modal'].some(id=>$('#'+id)?.open));}
-function climbingToSeat(m=roomMovement){return !!(m&&!m.arrived&&heldSeat({...m,arrived:true})&&window.nyang3d?.catState?.(m.ownerId||activeCatId())?.climbing);}
-function perchedAntic(){return !!(typeof catAntic!=='undefined'&&catAntic?.kind==='push'&&(catAntic.ownerId||activeCatId())===activeCatId()&&(state.roomLocation?.position?.[1]||0)>.3&&furnitureTarget('shelf'));}
+function catBodyHeight(){return state.roomLocation?.position?.[1]||0;}
+function catUpHigh(){return catBodyHeight()>.25;}
+function catView(id=activeCatId()){return window.nyang3d?.catState?.(id)||{};}
+// A seat the active cat has just left (a new activity began) while its body is still up there.
+function rememberLeftSeat(){const id=activeCatId(),m=roomMovement,rest=state.familyRest;if(heldSeat(m))leftSeats[id]={movement:m,at:Date.now()};else if(rest&&!state.sleeping&&rest.key!=='floor')leftSeats[id]={rest,at:Date.now()};}
+function recentLeftSeat(){const id=activeCatId(),left=leftSeats[id];return left&&Date.now()-left.at<=LEFT_SEAT_MS?left:null;}
+// A seat it is jumping onto, or has landed on before the arrival timer marked it.
+function landingSeat(m=roomMovement){if(!m||m.arrived||!SEAT_KINDS.includes(m.kind))return false;const view=catView(m.ownerId||activeCatId());return !!(view.ascending&&['crouch','jump','land'].includes(view.ascentPhase??'jump')||(view.supported||catUpHigh())&&!view.descending&&!view.walking);}
+// Up on the wall shelf mid-push: the push is paused in place (room-play.js) instead of hopping down.
+function perchedAntic(){return !!(typeof catAntic!=='undefined'&&catAntic?.kind==='push'&&(catAntic.ownerId||activeCatId())===activeCatId()&&catAntic.elapsed>=1.4&&catAntic.elapsed<5);}
 function stopRoomMovementKeepSeat(home=true){
- const awake=!state.sleeping,m=roomMovement,perch=awake&&perchedAntic(),seat=awake&&(heldSeat(m)||climbingToSeat(m))?m:null,rest=state.familyRest;
- if(perch)stopRoomAntic(true,true);stopRoomMovement(home);if(!awake)return;
- if(perch){const id=activeCatId();roomMovement={kind:'shelf',...furnitureTarget('shelf'),ownerId:id,token:id+':perch:'+Date.now(),arrivesAt:Date.now(),arrived:true,automatic:true,facingYaw:frontLoafYaw()};}
- else if(seat){seat.arrived=true;roomMovement=seat;}else if(rest)state.familyRest=rest;
- if(roomMovement){state.roomMotion=roomMovement;syncRoomMotionClasses();}if(perch||seat||rest&&rest.key!=='floor')holdRoomStay();
+ const awake=!state.sleeping,id=activeCatId(),m=roomMovement,rest=state.familyRest;
+ const perch=awake&&perchedAntic()?catAntic:null;
+ const kept=!awake||perch?null:m&&m.arrived&&!['toilet','toilet-refusal','bowl','water'].includes(m.kind)?m:landingSeat(m)?m:null;
+ const restKept=!awake||perch||kept?null:rest&&rest.key!=='floor'&&(catUpHigh()||catView(id).supported)?rest:null;
+ const left=!awake||perch||kept||restKept||!catUpHigh()||catView(id).descending?null:recentLeftSeat();
+ const partners=state.family?state.family.cats.filter(c=>c.id!==id).map(c=>({data:familyCat(c.id),next:familyCat(c.id).roomNextActivity})):[];
+ if(perch)catAntic=null;stopRoomMovement(home);if(perch){catAntic=perch;perch.heldUntil=Date.now()+SEAT_STAY_MS;}
+ if(!awake)return;
+ if(kept){kept.arrived=true;if(kept.kind==='home'&&!kept.position){const loc=state.roomLocation,point=(loc?.logicalPosition||loc?.position)?.slice();if(point){point[1]=0;kept.position=point;}}roomMovement=kept;}
+ else if(restKept)state.familyRest=restKept;
+ else if(left?.movement){left.movement.arrived=true;roomMovement=left.movement;}
+ else if(left?.rest)state.familyRest=left.rest;
+ // anywhere else (on the floor, mid-walk, mid-play) it stops and stays right where it is
+ else if(!roomMovement&&!catView(id).descending){const loc=state.roomLocation,point=(loc?.logicalPosition||loc?.position||[0,0,.9]).slice();point[1]=0;state.familyRest={key:'floor',position:point,facingYaw:loc?.yaw||0,popup:true};}
+ if(roomMovement){state.roomMotion=roomMovement;syncRoomMotionClasses();}
+ // a partner sharing the seat is not sent off by the popup either
+ for(const p of partners){if(Number.isFinite(p.next))p.data.roomNextActivity=p.next;if(p.data.familyRest?.shared&&state.familyRest?.shared)p.data.roomNextActivity=Math.max(p.data.roomNextActivity||0,Date.now()+SEAT_STAY_MS);}
+ holdRoomStay();
 }
 function abandonRoomDestination(id,stay=false){const d=familyCat(id);if(!d)return;d.roomMotion=null;d.roomNextActivity=Date.now()+(stay?8000:0);if(id===activeCatId()){roomMovement=null;nextRoomActivity=d.roomNextActivity;syncRoomMotionClasses();}}
 function useRoomFurniture(kind,automatic=false,allowJoin=true){
@@ -145,12 +169,12 @@ function renderSleepingRoomCat(){
 function renderRoomLife(){
  if(!state.litter)return;renderToiletRoom();if(state.afterMealGroom){$('#moodText').textContent='앞발을 핥고 입가와 볼을 쓱쓱 닦아요';return;}if(state.litterVisit){$('#moodText').textContent=state.name+(state.litterVisit.phase==='cover'?'가 앞발로 모래를 덮고 있어요':state.litterVisit.phase==='approach'?'가 화장실로 가고 있어요':state.litterVisit.phase==='exit'?'가 모래를 덮고 화장실 밖으로 나와요':'가 화장실을 사용하고 있어요');return;}if(typeof familyPair!=='undefined'&&familyPair)return;if(state.drinking){$('#moodText').textContent=state.name+(state.drinking.phase==='approach'?'가 물그릇으로 걸어가고 있어요':'가 물을 찰박찰박 마시고 있어요');return;}if(typeof bathInProgress==='function'&&bathInProgress()){renderBathStatus();return;}if(typeof initRoomPlayState==='function'){initRoomPlayState();renderRoomPlayState();}if(typeof catAntic!=='undefined'&&catAntic&&(catAntic.ownerId||activeCatId())===activeCatId())return;if(typeof catIdle!=='undefined'&&catIdle){$('#moodText').textContent=ROOM_IDLE_LINES[catIdle.kind];return;}if(typeof wandPlay!=='undefined'&&wandPlay){$('#moodText').textContent=typeof familyCanJoinShared==='function'&&familyCanJoinShared()?'두 고양이가 낚싯대 하나를 함께 쫓고 있어요':'낚싯대를 따라 폴짝폴짝 놀고 있어요';return;}
  if(state.sleeping){if(roomMovement)stopRoomMovement(true);renderSleepingRoomCat();return;}
- if((typeof dentalActive!=='undefined'&&dentalActive)||(typeof nailsActive!=='undefined'&&nailsActive)||(typeof churuActive!=='undefined'&&churuActive)||state.meal||careMode){if(roomMovement&&!heldSeat())stopRoomMovement(true);return;}
+ if((typeof dentalActive!=='undefined'&&dentalActive)||(typeof nailsActive!=='undefined'&&nailsActive)||(typeof churuActive!=='undefined'&&churuActive)||state.meal||careMode){if(roomMovement&&!roomMovement.arrived)stopRoomMovement(true);return;}
  if(!roomMovement&&$('#room').classList.contains('room-roaming'))$('#room').classList.remove('room-roaming','using-furniture','pose-hiding');
  if(roomMovement){placeRoomCat(roomMovement.x,roomMovement.y,roomMovement.width);if(!$('#room').classList.contains('is-walking'))$('#moodText').textContent=roomMovement.name;}
 
 }
-function tickRoomLife(){if(playerPopupOpen())holdRoomStay();if(typeof tickFamilyPair==='function'&&tickFamilyPair())return;if(roomLifeBusy()||state.sleeping||$('#room').classList.contains('is-walking')||roomMovement?.kind==='toilet')return;if(Date.now()>=state.litter.nextVisit&&state.litter.waste.length<MAX_LITTER_WASTE){useRoomFurniture('toilet',true);return;}if(Date.now()<nextRoomActivity&&(roomMovement||state.familyRest))return;if(tryAutomaticDrinking())return;if(typeof shouldWaitFamilyPair==='function'&&shouldWaitFamilyPair()){waitForFamilyPair(activeCatId());return;}const activity=chooseRoomActivity();if(activity.type==='antic'){if(!startRoomAntic(activity.kind,activity.key))startRoomIdle('loaf');}else if(activity.type==='idle')startRoomIdle(activity.kind);else if(activity.mode!=='solo'&&activity.mode&&joinFamilyFurniture(activity.kind,activeCatId(),activity.mode==='together')){}else if(useRoomFurniture(activity.kind,true,activity.mode!=='solo')&&roomMovement){if(activity.position)roomMovement.position=activity.position.slice();if(activity.idleAfter)roomMovement.idleAfter=activity.idleAfter;}}
+function tickRoomLife(){if(playerPopupOpen())holdRoomStay(SEAT_STAY_MS+600);/* +one tick: still a full 10 s after closing */if(typeof tickFamilyPair==='function'&&tickFamilyPair())return;if(roomLifeBusy()||state.sleeping||$('#room').classList.contains('is-walking')||roomMovement?.kind==='toilet')return;if(Date.now()>=state.litter.nextVisit&&state.litter.waste.length<MAX_LITTER_WASTE){useRoomFurniture('toilet',true);return;}if(Date.now()<nextRoomActivity&&(roomMovement||state.familyRest||popupStayActive()))return;if(tryAutomaticDrinking())return;if(typeof shouldWaitFamilyPair==='function'&&shouldWaitFamilyPair()){waitForFamilyPair(activeCatId());return;}const activity=chooseRoomActivity();if(activity.type==='antic'){if(!startRoomAntic(activity.kind,activity.key))startRoomIdle('loaf');}else if(activity.type==='idle')startRoomIdle(activity.kind);else if(activity.mode!=='solo'&&activity.mode&&joinFamilyFurniture(activity.kind,activeCatId(),activity.mode==='together')){}else if(useRoomFurniture(activity.kind,true,activity.mode!=='solo')&&roomMovement){if(activity.position)roomMovement.position=activity.position.slice();if(activity.idleAfter)roomMovement.idleAfter=activity.idleAfter;}}
 function renderToiletRoom(){const waste=state.litter.waste;
  $('#toiletRoomArt').innerHTML='<ellipse cy="37" rx="77" ry="10" fill="#756c4b1a"/><path d="M-72-15h144l-7 46q-64 21-130 0Z" fill="#b8c5ba" stroke="#8da18e" stroke-width="2"/><ellipse cy="-12" rx="72" ry="24" fill="#d6cdb4" stroke="#cfdbc8" stroke-width="7"/>'+waste.map(w=>{const [x,y]=WASTE_SPOTS[w.spot];return `<g transform="translate(${(x-50)*1.18} ${-12+(y-50)*.34}) scale(.22)">${poopArt()}</g>`;}).join('')+(waste.length?'<path d="M-13-39q-7-10 0-20m21 20q-7-10 0-20" fill="none" stroke="#b1a279" stroke-width="2" opacity=".7"/>':'');
  $('#litterCount').textContent=String(waste.length);$('#litterRoomStatus').textContent=waste.length?`💩 ${waste.length}개 남음 · 화장실이 더러우면 청결도가 내려가요`:'✨ 깨끗한 모래! 화장실 청소 완료';$('#toiletRoom').setAttribute('aria-label',`화장실, 치울 똥 ${waste.length}개. 눌러서 감자캐기`);
