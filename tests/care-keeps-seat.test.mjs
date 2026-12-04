@@ -12,22 +12,30 @@ for(const file of ['decor.js','extras.js','decor-more.js','customize.js','decor-
 run("state.decor={...DEFAULT_DECOR,cushion:'cushion-fish'};initRoomPlayState();");
 assert(run('familyRestKeys()').includes('cushion'),'A single cat can rest on the cushion');
 
-// Arrived on the cushion → care keeps it seated there.
-run("roomMovement={kind:'cushion',arrived:true,facingYaw:0.5,ownerId:'first'};state.roomMotion=roomMovement;state.familyRest=null;stopRoomMovementKeepSeat();");
-assert.equal(run('roomMovement'),null);assert.equal(state.roomMotion,null);
-assert.equal(state.familyRest?.key,'cushion');assert.equal(state.familyRest.facingYaw,0.5);assert.equal(state.familyRest.shared,false);
+const held=()=>run('roomMovement');
+// Arrived on a seat (cushion, tower, window, shelves...) → the arrival is kept during care.
+for(const kind of ['cushion','furniture','bed','window','wallShelf']){
+ run(`roomMovement={kind:'${kind}',arrived:true,facingYaw:0.5,ownerId:'first'};state.roomMotion=roomMovement;state.familyRest=null;stopRoomMovementKeepSeat();`);
+ assert.equal(held()?.kind,kind,kind+' seat is kept');assert.equal(state.roomMotion?.kind,kind);assert(run('heldSeat()'));
+}
 
 // An existing rest (e.g. after waking on the bed) is kept as well.
-run("roomMovement=null;state.familyRest={key:'bed',shared:false,side:0,facingYaw:0};stopRoomMovementKeepSeat(false);");
+run("roomMovement=null;state.roomMotion=null;state.familyRest={key:'bed',shared:false,side:0,facingYaw:0};stopRoomMovementKeepSeat(false);");
 assert.equal(state.familyRest?.key,'bed');
 
-// Still walking toward the cushion → stays on the floor as before.
-run("roomMovement={kind:'cushion',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;state.familyRest=null;stopRoomMovementKeepSeat();");
-assert.equal(state.familyRest,null);
+// Still walking toward the cushion → stops on the floor as before.
+run("state.familyRest=null;roomMovement={kind:'cushion',arrived:false,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();");
+assert.equal(held(),null);assert.equal(state.familyRest,null);
 
 // Floor-only destinations (yarn, toy) never become a seat.
 run("roomMovement={kind:'yarn',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;stopRoomMovementKeepSeat();");
-assert.equal(state.familyRest,null);
+assert.equal(held(),null);assert.equal(state.familyRest,null);
+
+// While a care dialog is open the next room activity keeps being postponed, so the cat
+// does not hop off the moment the dialog closes.
+run("roomMovement={kind:'window',arrived:true,ownerId:'first'};state.roomMotion=roomMovement;nextRoomActivity=Date.now()-60000;careMode='pet';tickRoomLife();");
+assert(run('nextRoomActivity')>=Date.now()+9000,'activity postponed during care');assert.equal(held()?.kind,'window');
+run('careMode=null;');
 
 // Every care entry point uses the seat-keeping stop.
 for(const file of ['care.js','churu.js','dental.js','nails.js'])assert.match(fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'),/stopRoomMovementKeepSeat\(/,file);
