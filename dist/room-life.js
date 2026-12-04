@@ -102,6 +102,9 @@ function stopRoomMovement(home=true){
  if(catAntic&&(catAntic.ownerId||activeCatId())===activeCatId())stopRoomAntic();if(wandPlay&&(wandPlay.ownerId||activeCatId())===activeCatId())stopWandPlay();
  clearTimeout(roomMoveTimer);roomMoveTimer=null;roomMovement=null;state.roomMotion=null;if(!state.sleeping)state.familyRest=null;syncRoomMotionClasses();if(home)$('#room').classList.remove('room-roaming');nextRoomActivity=Date.now()+4500;state.roomNextActivity=nextRoomActivity;
 }
+// Care dialogs stop roaming, but a cat already sitting on a cushion/bed/tower must stay on it;
+// clearing both the arrival and the rest left it at floor height inside the furniture.
+function stopRoomMovementKeepSeat(home=true){const m=roomMovement,keys=typeof familyRestKeys==='function'?familyRestKeys():[],seat=!state.sleeping&&!state.familyRest&&m&&m.arrived&&keys.includes(m.kind)?{key:m.kind,shared:false,side:0,facingYaw:m.facingYaw??0,position:state.roomLocation?.position?.slice()}:state.familyRest;stopRoomMovement(home);if(seat&&!state.sleeping)state.familyRest=seat;}
 function abandonRoomDestination(id,stay=false){const d=familyCat(id);if(!d)return;d.roomMotion=null;d.roomNextActivity=Date.now()+(stay?8000:0);if(id===activeCatId()){roomMovement=null;nextRoomActivity=d.roomNextActivity;syncRoomMotionClasses();}}
 function useRoomFurniture(kind,automatic=false,allowJoin=true){
  if(!automatic&&typeof interruptCalmRoutine==='function'&&!careMode&&!document.querySelector('dialog[open]'))interruptCalmRoutine();

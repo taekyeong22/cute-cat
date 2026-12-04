@@ -4,7 +4,7 @@ function initNailState(){state.nails=NyangNails.normalize(state.nails);}
 function nailClock(ms){const s=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
 function openNails(){
  if(nailsActive){closeNails();return;}if(careMode||churuActive||dentalActive||['modal','decorStudio','litterZoom','photoFur'].some(id=>$('#'+id).open)||state.meal){toast('지금 하던 돌보기를 마친 뒤 손톱을 깎아주세요.');return;}if(!awake())return;
- stopRoomMovement(false);progress();initNailState();nailReturnFocus=document.activeElement;nailsActive=true;nailPointer=null;nailLastClip=null;nailTool={x:.77,y:.63};
+ stopRoomMovementKeepSeat(false);progress();initNailState();nailReturnFocus=document.activeElement;nailsActive=true;nailPointer=null;nailLastClip=null;nailTool={x:.77,y:.63};
  const first=NyangNails.PAWS.findIndex(p=>state.nails.claws.slice(p.offset,p.offset+p.count).some(c=>NyangNails.ready(c)));if(first>=0)nailPaw=first;
  $('#nailZoom').showModal();$('#nailsBtn').setAttribute('aria-pressed','true');$('#nailFeedback').textContent='손톱깎기를 끌어 날 사이에 손톱 끝을 넣고, 손톱깎기를 한 번 더 눌러주세요.';renderNails();$('#nailClipperHandle').focus({preventScroll:true});save();
 }

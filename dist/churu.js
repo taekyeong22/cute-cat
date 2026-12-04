@@ -17,7 +17,7 @@ function openChuru(){
  if(state.meal){toast('밥을 다 먹으면 츄르를 줄 수 있어요.');return;}
  if(!awake())return;
  if($('#modal').open||$('#decorStudio').open||$('#litterZoom').open)return;
- stopCareMode();stopRoomMovement(true);progress();initChuruState();
+ stopCareMode();stopRoomMovementKeepSeat();progress();initChuruState();
  if(state.churu.rewarded)state.churu={dispensed:0,consumed:0,rewarded:false};
  churuFocus=document.activeElement;churuPlaceholder=document.createElement('span');churuPlaceholder.hidden=true;$('#catBtn').before(churuPlaceholder);$('#churuCatSlot').appendChild($('#catBtn'));
  churuActive=true;$('#catBtn').disabled=true;$('#catSvg').setAttribute('viewBox',zoomViewBox('pet'));document.body.classList.add('churu-care');$('#churuZoom').showModal();$('#churuBtn').setAttribute('aria-pressed','true');

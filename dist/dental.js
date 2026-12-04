@@ -19,7 +19,7 @@ function openDental(){
  if(dentalActive){closeDental();return;}
  if((typeof nailsActive!=='undefined'&&nailsActive)||churuActive||$('#modal').open||$('#decorStudio').open||$('#litterZoom').open)return;
  if(state.meal){toast('식사를 마치면 이를 닦아주세요.');return;}if(!awake())return;
- stopCareMode();stopRoomMovement(true);progress();initDentalState();
+ stopCareMode();stopRoomMovementKeepSeat();progress();initDentalState();
  if(state.dental.completedAt&&Date.now()-state.dental.completedAt>=8*60000)soilTeeth(6);
  dentalFocus=document.activeElement;dentalPlaceholder=document.createElement('span');dentalPlaceholder.hidden=true;$('#catBtn').before(dentalPlaceholder);$('#dentalCatSlot').appendChild($('#catBtn'));
  dentalActive=true;$('#catBtn').disabled=true;$('#catSvg').setAttribute('viewBox',zoomViewBox('pet'));document.body.classList.add('dental-care');$('#dentalZoom').showModal();$('#teethBtn').setAttribute('aria-pressed','true');

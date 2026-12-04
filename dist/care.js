@@ -31,7 +31,7 @@ function startCareMode(mode){
  if(!['pet','pat','kiss','brush'].includes(mode))return false;
  if((typeof churuActive!=='undefined'&&churuActive)||(typeof dentalActive!=='undefined'&&dentalActive)||(typeof nailsActive!=='undefined'&&nailsActive))return false;
  if(state.meal){toast('지금은 식사 중이에요. 다 먹으면 돌봐주세요.');return false;}if(!awake())return false;
- stopRoomMovement(true);
+ stopRoomMovementKeepSeat();
  const brush=mode==='brush',pat=mode==='pat',kiss=mode==='kiss',dialog=$(brush?'#brushZoom':'#careZoom');
  if(!carePlaceholder){careReturn=document.activeElement;carePlaceholder=document.createElement('span');carePlaceholder.hidden=true;$('#catBtn').before(carePlaceholder);$('#zoomCatSlot').appendChild($('#catBtn'));careStrokeCount=0;kissCount=0;}
  if(carePointer!==null){try{$('#zoomStage').releasePointerCapture(carePointer);}catch(e){}}
