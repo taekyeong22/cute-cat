@@ -9,7 +9,7 @@ function openNails(){
  $('#nailZoom').showModal();$('#nailsBtn').setAttribute('aria-pressed','true');$('#nailFeedback').textContent='손톱깎기를 끌어 날 사이에 손톱 끝을 넣고, 손톱깎기를 한 번 더 눌러주세요.';renderNails();$('#nailClipperHandle').focus({preventScroll:true});save();
 }
 function releaseNailPointer(){if(nailPointer){try{$('#nailClipperHandle').releasePointerCapture(nailPointer.id);}catch(e){}}nailPointer=null;$('#nailClipperHandle').classList.remove('dragging');}
-function closeNails(){if(!nailsActive)return;releaseNailPointer();nailsActive=false;$('#nailZoom').close();$('#nailsBtn').setAttribute('aria-pressed','false');window.nyangNailView?.hide?.();commit();nextRoomActivity=Date.now()+1800;nailReturnFocus?.focus({preventScroll:true});nailReturnFocus=null;}
+function closeNails(){if(!nailsActive)return;releaseNailPointer();nailsActive=false;$('#nailZoom').close();$('#nailsBtn').setAttribute('aria-pressed','false');window.nyangNailView?.hide?.();nextRoomActivity=Math.max(nextRoomActivity,Date.now()+1800);state.roomNextActivity=nextRoomActivity;commit();nailReturnFocus?.focus({preventScroll:true});nailReturnFocus=null;}
 function selectNailPaw(index){if(index<0||index>=NyangNails.PAWS.length)return;releaseNailPointer();nailPaw=index;nailTool={x:.77,y:.63};renderNails();$('#nailFeedback').textContent=`${NyangNails.PAWS[index].name}을 펼쳤어요. 손톱깎기 날 사이에 손톱 끝을 맞춰주세요.`;}
 function renderNailAlignment(target){
  const valid=!!target?.valid,cut=$('#nailCutBtn');cut.disabled=!valid;$('#nailClipperHandle').classList.toggle('aligned',valid);

@@ -69,7 +69,7 @@ function startRoomAntic(kind,key,id=activeCatId()){
  if(kind==='bug')nextBugVisit=Date.now()+60000+Math.random()*30000;
  const lines={push:'선반에 올라가 물건을 슬쩍 밀어보고 있어요',carry:key==='cushion'?'쿠션을 물고 끌어 옮기려 해요':'장난감을 물고 다른 곳으로 가려 해요',dash:'집 안을 우다다 달리고 있어요',zoomies:'러그 주위를 짧게 우다다 달리고 있어요!',bug:'작은 벌레를 발견했어요! 눈으로 쫓다가 앞발로 톡톡!'};$('#moodText').textContent=lines[kind];return true;
 }
-function stopRoomAntic(settle=true){if(!catAntic)return;if(settle&&catAntic.elapsed>=catAntic.impactAt)recordRoomMess(catAntic);catAntic=null;roomSceneApi?.cancelAntic();nextRoomActivity=Date.now()+4500;}
+function stopRoomAntic(settle=true,stayUp=false){if(!catAntic)return;if(settle&&catAntic.elapsed>=catAntic.impactAt)recordRoomMess(catAntic);catAntic=null;roomSceneApi?.cancelAntic(stayUp);nextRoomActivity=Date.now()+4500;}
 function restoreRoomObject(key){
  const active=catAntic?.key===key;if(!roomObjectMess(key)&&!active)return false;
  roomRestoreUntil=roomPlayClock+.8;if(active)catAntic.restored=true;if(state.roomMess?.objects)delete state.roomMess.objects[key];save();sound('place');toast('제자리에 정리했어요 ♡');return true;

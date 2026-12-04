@@ -18,7 +18,7 @@ function openFoodServing(id=activeCatId()){
  if(serving||catCarry||familySelectionBlocked())return false;if(!canPrepareFood(id))return false;
  const d=familyCat(id);if(d.bowlMeal){if(id!==activeCatId()&&!selectFamilyCat(id))return false;stopCareMode();stopRoomMovement(false);return resumeBowlMeal(id);}const type=d.foodChoice||'kibble',food=FOODS.find(f=>f.id===type)||FOODS[0];if(state.coins<food.price){toast(food.price+' 냥이 필요해요.');return false;}
  if(id!==activeCatId()&&!selectFamilyCat(id))return false;
- stopCareMode();stopRoomMovement(false);serving={kind:food.id,ownerId:id,phase:food.id==='fish'?'pick':'open',opened:food.id==='fish'?1:0,poured:0,flip:0,held:false,motion:0,pose:{x:0,y:2.05},fishLift:0,finished:false};showServing();return true;
+ stopCareMode();if(typeof stopRoomMovementKeepSeat==='function')stopRoomMovementKeepSeat(false);else stopRoomMovement(false);serving={kind:food.id,ownerId:id,phase:food.id==='fish'?'pick':'open',opened:food.id==='fish'?1:0,poured:0,flip:0,held:false,motion:0,pose:{x:0,y:2.05},fishLift:0,finished:false};showServing();return true;
 }
 function openWaterServing(){if(serving||catCarry||waterBowlOccupied())return false;if(waterFillRatio()>.01){toast('물이 '+Math.round(waterFillRatio()*100)+'% 남았어요. 고양이를 들어 물그릇에 놓아주세요.');return false;}serving={kind:'water',phase:'pour',poured:waterFillRatio(),opened:1,flip:0,held:false,motion:0,pose:{x:.95,y:1.7},finished:false};showServing();return true;}
 function showServing(){servingReturnFocus=document.activeElement;$('#servingZoom').showModal();document.body.classList.add('serving-open');renderServing();$('#servingSeal').focus({preventScroll:true});if(serving.kind==='water'||serving.kind==='fish')$('#servingGrip').focus({preventScroll:true});}
