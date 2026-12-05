@@ -1,4 +1,4 @@
-import {T,group,mesh,catRoundMesh as plush,line,box,star,flower,cone,paintCalicoMesh,paintPhotoMesh} from './models3d.js?v=111';
+import {T,group,mesh,catRoundMesh as plush,line,box,star,flower,cone,paintCalicoMesh,paintPhotoMesh} from './models3d.js?v=117';
 
 // The same soft head, short rounded limbs and coat are used in every posture.
 function ensureQuad(cat){
@@ -217,7 +217,7 @@ export function animateRoomToy(obj,kind,time=0,active=false,away=null){
  else if(kind==='scratcher'){obj.rotation.x+=Math.sin(time*7)*.006;}
  else if(kind==='balltrack'&&data.runner)data.runner.rotation.y=time*3;
  else if(kind==='springtoy'&&data.spring){data.spring.rotation.x=Math.sin(time*6)*.20;data.spring.rotation.z=Math.sin(time*4)*.22;}
- else if(kind==='plushfish'){obj.rotation.z+=Math.sin(time*6)*.20;obj.position.y+=Math.abs(Math.sin(time*5))*.05;}
+ else if(kind==='gingerman'){obj.rotation.y+=Math.sin(time*5)*.25;obj.position.y+=Math.abs(Math.sin(time*5))*.04;}else if(kind==='plushfish'){obj.rotation.z+=Math.sin(time*6)*.20;obj.position.y+=Math.abs(Math.sin(time*5))*.05;}
  else if(kind==='featherball'||kind==='rattleball'){obj.position.addScaledVector(direction,roll);if(data.core){data.core.rotation.y=time*2.4;data.core.rotation.z=Math.sin(time*5)*.10;}obj.position.y+=Math.max(0,Math.sin(time*4))*.035;}
  else if(kind==='kickerbunny'){obj.rotation.z+=Math.sin(time*5)*.15;obj.position.addScaledVector(direction,roll*.6);obj.position.y+=Math.abs(Math.sin(time*6))*.025;}
 }

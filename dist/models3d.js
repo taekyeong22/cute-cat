@@ -52,7 +52,99 @@ function holidayHat(g,kind,c){
   for(let i=0;i<pos.count;i++){const t=pos.getY(i)+.5,[ox,oy,oz]=tipAt(t);pos.setXYZ(i,pos.getX(i)+ox,oy,pos.getZ(i)*(1-.12*(1-t))+oz);}geo.computeVertexNormals();mesh(g,geo,c,0,0,0,1,1,1,{flatShading:true});
   const tip=tipAt(1);if(elf){ball(g,'#e4c46f',tip[0]+.03,tip[1]-.07,tip[2],.09).material=mat('#e4c46f',{metalness:.35,roughness:.35});}else ball(g,'#fbf6ee',tip[0]+.03,tip[1]-.08,tip[2],.13);}
 }
+// v117 Christmas room items. Each is built in a scaled inner group so it sits at the size of the
+// items it replaces in its slot; seats name their pad 'cat-rest-surface' for restAnchor().
+const XR='#cf5e5c',XR_D='#b44c4b',XG='#6f9e6e',XG_D='#5c8a5c',XGOLD='#e4c46f',XGOLD_D='#d2ae55',XCREAM='#f6efe6',XICE='#fffaf0',XGIN='#c8935f',XGIN_D='#a9764a',XWOOD='#8b6b4f',XDARK='#4a3a32';
+const xglow=(c,k)=>({emissive:c,emissiveIntensity:k});
+const xtorus=(p,c,x,y,z,r,t,rs=5,ts=16,arc=Math.PI*2)=>mesh(p,new T.TorusGeometry(r,t,rs,ts,arc),c,x,y,z);
+const xscaled=(g,sx,sy=sx,sz=sx)=>{const s=group(g);s.scale.set(sx,sy,sz);return s;};
+function xmasStocking(g,c,x,y,z){box(g,c,x,y-.16,z,.2,.34,.07);box(g,c,x+.08,y-.36,z,.34,.14,.07);box(g,XICE,x,y+.04,z,.26,.1,.09);}
+function xmasFlake(g,x,z,r,y){for(let i=0;i<3;i++){const b=box(g,XICE,x,y,z,r*2,.012,.045);b.rotation.y=i*Math.PI/3;b.castShadow=false;}for(let i=0;i<6;i++){const a=i*Math.PI/3,b=box(g,XICE,x+Math.cos(a)*r*.62,y,z-Math.sin(a)*r*.62,r*.5,.012,.035);b.rotation.y=a+Math.PI/2;b.castShadow=false;}}
+export function snowflakeRugPattern(rug,y=.135){for(const [x,z,r] of [[0,0,.44],[-.95,-.3,.22],[.98,-.27,.22],[-.61,.61,.18],[.67,.61,.18]])xmasFlake(rug,x,z,r,y);}
+const XMAS_MODELS={
+ gingertower(root,color){const g=xscaled(root,.8),ginger=color||XGIN;
+  box(g,XGIN_D,0,.06,0,2.1,.12,1.4);
+  const hx=-.4;box(g,ginger,hx,.56,0,1.1,.88,1.0);
+  const roof=polygon(g,[[-.68,0],[.68,0],[0,.56]],XGIN_D,1.12);roof.position.set(hx,1.0,-.56);
+  for(const s of [-1,1])for(const z of [-.57,.57]){const ic=box(g,XICE,hx+s*.34,1.29,z,.94,.08,.08);ic.rotation.z=-s*Math.atan2(.56,.68);}
+  for(let i=0;i<5;i++)for(const s of [-1,1])ball(g,XICE,hx+s*(.13+i*.11),1.52-i*.09,.6,.035,.05,.03);
+  box(g,XICE,hx,1.02,.51,1.14,.06,.04);for(let i=0;i<6;i++)ball(g,XICE,hx-.5+i*.2,.96,.52,.05,.07,.04);
+  box(g,XDARK,hx,.36,.505,.38,.44,.02);const arch=cyl(g,XDARK,hx,.58,.505,.19,.19,.02,12);arch.rotation.x=Math.PI/2;
+  box(g,XICE,hx,.13,.52,.48,.04,.03);
+  ball(g,XR,hx-.42,.8,.52,.07);ball(g,XG,hx+.42,.8,.52,.07);ball(g,XGOLD,hx,1.24,.6,.09);ball(g,XR,hx-.3,.35,.52,.05);ball(g,XGOLD,hx+.3,.35,.52,.05);
+  const px=.6,pz=-.1;cyl(g,XCREAM,px,.95,pz,.12,.12,1.7,10);
+  for(let i=0;i<7;i++){const r=xtorus(g,XR,px,.24+i*.23,pz,.122,.035,4,14);r.rotation.x=Math.PI/2+.35;}
+  cyl(g,ginger,px,1.84,pz,.58,.58,.13,14).name='cat-rest-surface';
+  const ic=xtorus(g,XICE,px,1.91,pz,.47,.03,4,28);ic.rotation.x=Math.PI/2;
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.3;ball(g,[XR,XG,XGOLD][i%3],px+Math.cos(a)*.3,1.92,pz+Math.sin(a)*.3,.045);}
+  line(g,[[px+.5,1.78,pz+.2],[px+.52,1.55,pz+.22],[px+.5,1.4,pz+.2]],XWOOD,.012);ball(g,XGOLD,px+.5,1.36,pz+.2,.07);},
+ sleighbed(root,color){const g=xscaled(root,.75,.75,.9375),red=color||XR,dark=new T.Color(red).multiplyScalar(.86).getStyle();
+  for(const z of [-.48,.48]){box(g,XGOLD,0,.05,z,2.0,.06,.07);const curl=xtorus(g,XGOLD,1.0,.22,z,.17,.035,4,10,Math.PI);curl.rotation.z=-Math.PI/2;for(const x of [-.6,.5])cyl(g,XGOLD_D,x,.16,z,.035,.035,.2,6);}
+  box(g,red,0,.38,0,1.85,.28,1.16);for(const z of [-.55,.55])box(g,red,-.05,.62,z,1.75,.3,.08);
+  box(g,red,-.9,.64,0,.12,.34,1.16);box(g,red,.92,.78,0,.14,.62,1.16);
+  const front=cyl(g,red,1.02,1.1,0,.17,.17,1.16,10);front.rotation.x=Math.PI/2;const knob=cyl(g,dark,1.02,1.1,0,.08,.08,1.2,8);knob.rotation.x=Math.PI/2;
+  for(const z of [-.55,.55])box(g,XGOLD,-.05,.78,z,1.75,.04,.1);
+  box(g,XGOLD,-.9,.82,0,.14,.04,1.18);box(g,XGOLD,.6,.38,.59,.5,.05,.02);box(g,XGOLD,-.5,.38,.59,.5,.05,.02);
+  box(g,XCREAM,-.02,.57,0,1.66,.14,.98).name='cat-rest-surface';
+  box(g,XG,.5,.655,0,.62,.04,1.02);for(const x of [.32,.5,.68])box(g,XGOLD,x,.68,0,.04,.02,1.03);for(const z of [-.3,0,.3])box(g,XGOLD,.5,.68,z,.63,.02,.04);
+  for(const z of [-.4,.4])ball(g,XGOLD,.82,.58,z*1.3,.04);},
+ fireplace(root,color){const g=xscaled(root,.7),brick=color||'#c98a76',mortar=new T.Color(brick).multiplyScalar(.88).getStyle();
+  box(g,XWOOD,0,.05,.05,2.0,.1,.8);box(g,brick,0,.75,0,1.8,1.3,.6);
+  for(let i=1;i<6;i++)box(g,mortar,0,.1+i*.21,.302,1.8,.025,.01);
+  for(let i=0;i<6;i++)for(let j=0;j<3;j++){const x=-.75+j*.75+(i%2?.37:0);if(x<.88)box(g,mortar,x,.2+i*.21,.302,.025,.19,.01);}
+  box(g,XDARK,0,.47,.29,.9,.74,.05);const arch=cyl(g,XDARK,0,.84,.29,.45,.45,.05,14);arch.rotation.x=Math.PI/2;
+  for(const [x,r] of [[-.12,.4],[.14,-.3]]){const l=cyl(g,XWOOD,x,.2,.36,.07,.07,.55,6);l.rotation.z=Math.PI/2;l.rotation.y=r;}
+  const fire=mat('#e89a5c',xglow('#e8792f',.9)),core=mat('#f0d27d',xglow('#f0c04a',1)),flames=[];
+  for(const [r,h,x,y,z,m] of [[.2,.48,-.08,.46,.38,fire],[.15,.36,.16,.4,.38,fire],[.1,.26,.02,.36,.42,core]]){const f=mesh(g,new T.ConeGeometry(r,h,6),'#e89a5c',x,y,z);f.material=m;f.castShadow=false;flames.push(f);}
+  box(g,XWOOD,0,1.46,.04,2.05,.13,.76).name='cat-rest-surface';
+  xmasStocking(g,XR,-.55,1.32,.44);xmasStocking(g,XG,.45,1.32,.44);
+  for(const [x,h] of [[-.88,.28],[-.72,.2],[.86,.24]]){cyl(g,XICE,x,1.53+h/2,0,.05,.05,h,8);mesh(g,new T.SphereGeometry(.035,6,4),'#ffd77a',x,1.56+h,0,1,1.5,1,xglow('#ffc94a',1.2)).castShadow=false;}
+  for(let i=0;i<9;i++)ball(g,i%3===1?XR:XG_D,-.95+i*.24,1.5,.36,.07);
+  // The hearth glows warmer at night and when the room is dimmed for sleep.
+  const light=new T.PointLight('#ffb36b',0,3.2,1.6);light.position.set(0,.55,.75);g.add(light);
+  flames[0].onBeforeRender=()=>{const t=performance.now()/1000,h=new Date().getHours(),night=(globalThis.nyangRoomDim||1)<1||h>=18||h<6,w=.86+.1*Math.sin(t*7.3)+.06*Math.sin(t*12.7+1.3);fire.emissiveIntensity=(night?1.5:.9)*w;core.emissiveIntensity=(night?1.7:1)*w;light.intensity=(night?4.2:2.2)*w;flames[0].scale.y=.94+.08*Math.sin(t*8.1);flames[1].scale.y=.95+.07*Math.sin(t*9.4+2);};
+  root.userData.hearth=[0,0,.95*.7];root.userData.fireLight=light;},
+ giftcushion(root,color){const g=xscaled(root,.96),red=color||XR;
+  const body=mesh(g,new T.BoxGeometry(2,2,2,3,3,3),red,0,.24,0,.5,.24,.5),pos=body.geometry.attributes.position,v=new T.Vector3();
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);const k=1-.12*(Math.abs(v.x)*Math.abs(v.z));v.x*=k;v.z*=k;if(v.y>0)v.y*=1+.15*(1-Math.abs(v.x))*(1-Math.abs(v.z));pos.setXYZ(i,v.x,v.y,v.z);}body.geometry.computeVertexNormals();body.name='cat-rest-surface';
+  box(g,XGOLD,0,.25,0,.15,.52,1.02);box(g,XGOLD,0,.25,0,1.02,.52,.15);
+  // A flat bow keeps the top soft enough to knead on.
+  for(const s of [-1,1]){const l=ball(g,XGOLD,s*.17,.54,0,.18,.055,.09);l.rotation.z=s*.25;}
+  ball(g,XGOLD_D,0,.54,0,.07,.05,.07);
+  for(const s of [-1,1]){const t=box(g,XGOLD,s*.08,.52,.14,.06,.02,.22);t.rotation.y=s*.4;}},
+ candylamp(root){const g=xscaled(root,.8);
+  cyl(g,XWOOD,0,.04,0,.3,.34,.08,10);
+  const pts=[];for(let i=0;i<=12;i++)pts.push([0,.08+i*(1.55/12),0]);
+  for(let i=1;i<=10;i++){const a=Math.PI-i/10*Math.PI;pts.push([.28+Math.cos(a)*.28,1.63+Math.sin(a)*.28,0]);}
+  pts.push([.56,1.5,0]);
+  for(let i=0;i<pts.length-1;i++)line(g,[pts[i],pts[i+1]],i%2?XR:XICE,.055);
+  for(let i=1;i<pts.length-1;i++)ball(g,i%2?XR:XICE,...pts[i],.055);
+  line(g,[[.56,1.5,0],[.56,1.4,0]],'#9c8a6c',.012);
+  cyl(g,XGOLD,.56,1.24,0,.1,.3,.3,8);xtorus(g,XGOLD_D,.56,1.09,0,.3,.02,4,16).rotation.x=Math.PI/2;
+  mesh(g,new T.SphereGeometry(.09,8,6),'#fff3cc',.56,1.08,0,1,1,1,xglow('#ffe39a',1.3)).castShadow=false;},
+ poinsettia(root,color){const g=group(root),red=color||XR;
+  cyl(g,XGOLD,0,.2,0,.3,.22,.4,10);cyl(g,XGOLD_D,0,.41,0,.33,.33,.06,10);cyl(g,XG,0,.2,0,.275,.255,.08,10);cyl(g,'#6f5442',0,.42,0,.28,.28,.03,10);
+  const leaf=(c,a,len,w,tilt,y)=>{const p=group(g,0,y,0);p.rotation.y=a;const l=ball(p,c,len*.55,0,0,len*.55,.035,w);l.rotation.z=tilt;return l;};
+  for(let i=0;i<6;i++)leaf(XG,i/6*Math.PI*2+.25,.46,.12,.35,.48);
+  for(let i=0;i<7;i++)leaf(red,i/7*Math.PI*2,.5,.14,.22,.56);
+  for(let i=0;i<5;i++)leaf(new T.Color(red).multiplyScalar(.86).getStyle(),i/5*Math.PI*2+.4,.32,.1,.35,.6);
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;ball(g,XGOLD,Math.cos(a)*.05,.64,Math.sin(a)*.05,.035);}},
+ gingerman(root,color){const g=xscaled(root,1.28),c=color||XGIN,t=group(g,0,.1,0);t.rotation.x=-Math.PI/2;t.scale.setScalar(1.7);
+  ball(t,c,0,.2,0,.15,.15,.06);ball(t,c,0,-.02,0,.14,.18,.065);
+  for(const s of [-1,1]){const a=ball(t,c,s*.17,.04,0,.12,.06,.055);a.rotation.z=s*.35;const l=ball(t,c,s*.08,-.22,0,.065,.12,.055);l.rotation.z=-s*.25;ball(t,XICE,s*.25,.08,.05,.03,.012,.012);ball(t,XICE,s*.1,-.31,.05,.035,.012,.012);}
+  for(const x of [-.05,.05])ball(t,'#5a3d2b',x,.23,.06,.02);
+  ball(t,XICE,0,.15,.06,.05,.012,.012);ball(t,XR,0,.04,.065,.03);ball(t,XG,0,-.06,.065,.03);ball(t,XR,0,-.16,.06,.028);
+  for(const x of [-.09,.09])ball(t,'#e2a19a',x,.17,.055,.025,.02,.01);},
+ wreath(root,color){const g=xscaled(root,.85),green=color||XG_D;
+  xtorus(g,green,0,0,0,.36,.12,5,14);
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r=.36+(i%2?.06:-.04);const l=ball(g,i%2?XG:'#86b184',Math.cos(a)*r,Math.sin(a)*r,.08,.12,.06,.04);l.rotation.z=a+Math.PI/2;}
+  for(const a of [.6,.75,.68,2.2,2.32,4.1,4.22,5.4])ball(g,XR,Math.cos(a)*.38,Math.sin(a)*.38,.14,.045);
+  for(const a of [1.5,3.2,5.0])ball(g,XGOLD,Math.cos(a)*.37,Math.sin(a)*.37,.14,.05);
+  for(const s of [-1,1]){const b=ball(g,XR,s*.12,-.38,.16,.13,.07,.05);b.rotation.z=s*.4;const tail=box(g,XR,s*.07,-.52,.15,.06,.22,.02);tail.rotation.z=-s*.3;}
+  ball(g,XR_D,0,-.38,.18,.05);line(g,[[0,.48,.02],[0,.75,0]],XR,.02);}
+};
 function holidayObject(g,kind,color){
+ if(XMAS_MODELS[kind]){XMAS_MODELS[kind](g,color);return true;}
  if(kind==='xmastree'){const dark=new T.Color(color).multiplyScalar(.8).getStyle();cyl(g,'#c08a66',0,.12,0,.27,.21,.24,10);const rim=mesh(g,new T.TorusGeometry(.27,.035,5,16),'#e8d6b8',0,.24,0);rim.rotation.x=Math.PI/2;cyl(g,'#8a6a4c',0,.3,0,.06,.07,.14,6);
   cone(g,color,0,.62,0,.58,.62,10);cone(g,dark,0,.94,0,.47,.56,10);cone(g,color,0,1.22,0,.34,.48,10);
   // v109: 3 strands of fairy lights; they glow and twinkle when the room is dimmed for sleep (scene.userData.roomDim).

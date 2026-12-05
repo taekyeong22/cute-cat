@@ -1,4 +1,4 @@
-import {T,group,ball,sphere,line,mat,catSurfaceAnchor} from './models3d.js?v=111';
+import {T,group,ball,sphere,line,mat,catSurfaceAnchor} from './models3d.js?v=117';
 
 function makeVisual(cat){
  const c=cat.userData.cat,face=group(c.head);face.name='bath-annoyed-face';const eyeColor=['black','tuxedo'].includes(c.coat.id)?'#d1c28a':'#574d40';

@@ -1,5 +1,5 @@
 import {protectTouchSurface} from './view3d.js?v=92';
-import {T,group,box,ball,sphere,cyl,cone,line,mesh,fish,objectModel,flower} from './models3d.js?v=111';
+import {T,group,box,ball,sphere,cyl,cone,line,mesh,fish,objectModel,flower} from './models3d.js?v=117';
 
 export function initServingGraphics({makeRenderer,lightScene,projectBounds,clearGroup}){
  const stage=document.querySelector('#servingStage'),renderer=makeRenderer({shadows:true}),scene=new T.Scene(),camera=new T.OrthographicCamera(-2,2,2.2,-2.2,.1,30);lightScene(scene,true);renderer.domElement.className='serving-canvas';renderer.domElement.setAttribute('aria-hidden','true');stage.prepend(renderer.domElement);protectTouchSurface(stage);

@@ -1,4 +1,4 @@
-import {T,group,sphere,line,mesh,mat,tool,photoFurColor} from './models3d.js?v=111';
+import {T,group,sphere,line,mesh,mat,tool,photoFurColor} from './models3d.js?v=117';
 
 export function nailPose(paw,digit){
  if(digit===4)return{x:paw.thumb*1.23,y:-.15,angle:paw.thumb*.36,span:.35};
