@@ -1,4 +1,4 @@
-import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=121';
+import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
 import {createPlayProp} from './play-scenes3d.js?v=111';
 import {T,group,box,ball,cyl,cone,line,star,heart,fish,flower,poop,tool,objectModel,curtainModel,createCat} from './models3d.js?v=117';
 

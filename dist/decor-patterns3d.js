@@ -29,10 +29,10 @@ export function wallPatternMaterial(item,base,size,origin=[0,0]){
  const tile=WALL_TILE[item.pattern],map=tiles.get(key).clone();map.needsUpdate=true;map.repeat.set(size[0]/tile,size[1]/tile);map.offset.set(origin[0]/tile,origin[1]/tile);
  return new T.MeshStandardMaterial({map,roughness:.95});
 }
-// Floors keep the plank grid: 'check' alternates two colours, 'icing' alternates two cinnamon tones with a sugar line.
+// Floors keep the plank grid: 'check' alternates two colours, 'icing' alternates two cinnamon tones (a sugar line only if a second accent is given).
 export function floorPlankColor(item,row,col,fallback){
  if(item?.pattern==='check')return (row+col)%2?item.accent[0]:item.color;
  if(item?.pattern==='icing')return (row+Math.floor(col/1))%2?item.accent[0]:item.color;
  return fallback;
 }
-export const floorIcing=item=>item?.pattern==='icing'?item.accent[1]:null;
+export const floorIcing=item=>item?.pattern==='icing'&&item.accent?.[1]||null;

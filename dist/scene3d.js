@@ -3,9 +3,9 @@ import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,res
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
 import {initPlayGraphics} from './play3d.js?v=111';
 import {T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=117';
-import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=121';
+import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
 import {initCloseups} from './closeups3d.js?v=111';
-import {initGraphics} from './graphics3d.js?v=121';
+import {initGraphics} from './graphics3d.js?v=122';
 import {createRoomViewControls,roomCameraPose} from './view3d.js?v=118';
 import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=117';
 import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=111';

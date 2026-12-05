@@ -54,5 +54,5 @@ run("state.decor.shelf='shelf-rattan';");assert.equal(run("furnitureTarget('shel
   const px=m.map.image.data,colours=new Set();for(let i=0;i<px.length;i+=4*97)colours.add(px[i]+','+px[i+1]+','+px[i+2]);assert(colours.size>3,id+' has a visible pattern');}
  assert.equal(wallPatternMaterial(pick('wall-sage'),'#e7ebdb',[1,1]),null,'Plain wallpapers stay plain');
  const check=pick('floor-peppermint');assert.notEqual(floorPlankColor(check,0,0,'x'),floorPlankColor(check,0,1,'x'),'Peppermint planks alternate');assert.equal(floorIcing(check),null);
- assert.equal(floorIcing(pick('floor-gingerbread')),'#fbf3e6','Gingerbread planks carry a sugar line');assert.equal(floorPlankColor(pick('floor-oak'),1,2,'#ded2bb'),'#ded2bb','Plain floors keep their colour');}
+ assert.equal(floorIcing(pick('floor-gingerbread')),null,'Gingerbread planks have no white lines');assert.notEqual(floorPlankColor(pick('floor-gingerbread'),0,0,'x'),floorPlankColor(pick('floor-gingerbread'),0,1,'x'),'Gingerbread planks alternate two cinnamon tones');assert.equal(floorPlankColor(pick('floor-oak'),1,2,'#ded2bb'),'#ded2bb','Plain floors keep their colour');}
 console.log('Passed: nine Christmas items with seats and lights, fireplace mantel perch and hearth spot, snowflake rug and gingerbread toy, patterned wallpapers and floors.');
