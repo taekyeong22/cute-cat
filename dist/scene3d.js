@@ -20,7 +20,7 @@ import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,anima
 
 const room=document.querySelector('#room');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const targets={home:[0,0,.9],bed:[-3.1,0,.3],window:[-2.65,1.02,-2.37],cushion:[-1.6,.34,1.5],yarn:[-4.0,0,2.1],toilet:[3.9,.28,1.8],bowl:[1.65,0,2.70],furniture:[3.1,1.4,-.85],toy:[-2.0,0,2.85],shelf:[-4.72,1.21,-1.70],wallShelf:[-.08,2.04,-2.90],water:[.25,0,2.72]};
+const targets={home:[0,0,.9],bed:[-3.1,0,.3],window:[-2.65,1.02,-2.72],cushion:[-1.6,.34,1.5],yarn:[-4.0,0,2.1],toilet:[3.9,.28,1.8],bowl:[1.65,0,2.70],furniture:[3.1,1.4,-.85],toy:[-2.0,0,2.85],shelf:[-4.72,1.21,-1.70],wallShelf:[-.08,2.04,-2.90],water:[.25,0,2.72]};
 let renderer,scene,camera,world,roomCat,roomPlayGraphics,familyGraphics,renderCatId='',catSignature='',decorSignature='',weatherSignature='',wasteSignature='',last=0,hovered=null;
 let decorTargets={},studioHighlight=null,highlightKey='',highlightPairs=[],highlightMaterial=null;
 const obstacleBounds=new WeakMap();
@@ -169,7 +169,7 @@ function buildRoom(d){
  sky=group(windowFrame,0,0,.16);
  for(const x of [-1.1,0,1.1])box(windowFrame,'#fff0d7',x,0,.28,.075,2.13,.14);
  for(const y of [-1.03,.05,1.04])box(windowFrame,'#fff0d7',0,y,.28,2.3,.075,.14);
- windowSill=box(windowGroup,'#c6ae85',0,-1.13,.6,2.6,.16,1.4);windowSill.name='window-sill';windowSill.userData.isCatRestSurface=true;register(windowGroup,'window','창문 전체 · 창가에서 바깥 구경하기');
+ windowSill=box(windowGroup,'#c6ae85',0,-1.13,.425,2.6,.16,1.05);windowSill.name='window-sill';windowSill.userData.isCatRestSurface=true;register(windowGroup,'window','창문 전체 · 창가에서 바깥 구경하기');
  const curtain=decorItem(d.curtain);addCurtain(-3.79,curtain);addCurtain(-1.51,curtain);
  const rod=cyl(world,'#a08c6f',-2.65,3.33,-2.92,.035,.035,2.85,8);rod.rotation.z=Math.PI/2;
  for(const x of [-4.12,-1.18])ball(world,'#bba580',x,3.33,-2.92,.065);
@@ -298,7 +298,7 @@ function renderActor(id,data,t,dt,playFrame){
   if(kind==='shelf'&&shelfModel){support=shelfModel;target=restAnchor(shelfModel)?.toArray()||targets.shelf;}
   if(kind==='wallShelf'&&wallShelfModel){support=wallShelfModel;target=[targets.wallShelf[0],restBounds(wallShelfModel).max.y,targets.wallShelf[2]];}
   if(kind==='hearth'){const otherId=state.family?.cats.find(c=>c.id!==id)?.id,shared=otherId&&familyCat(otherId)?.roomMotion?.kind==='hearth';target=(shared&&id==='second'?targets.hearth2:targets.hearth)?.slice()||targets.home;}
-  if(kind==='window'){support=windowSill;const b=new T.Box3().setFromObject(windowSill);target=[-2.65,b.max.y,-2.37];}
+  if(kind==='window'){support=windowSill;const b=new T.Box3().setFromObject(windowSill);target=[-2.65,b.max.y,b.max.z-.3];}
   if(!support&&kind==='cushion'&&cushionModel){support=cushionModel;target=restAnchor(support)?.toArray()||targets.cushion;}
   if(kind==='yarn'&&yarnModel)target=centeredInteraction(roomCat,yarnModel,roomMovement.token);
   if(kind==='toy'&&toyModel)target=centeredInteraction(roomCat,toyModel,roomMovement.token);
