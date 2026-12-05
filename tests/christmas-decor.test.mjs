@@ -47,4 +47,12 @@ assert(run("SEAT_KINDS.includes('hearth')"),'A cat warming up by the fire keeps 
 assert(run("roomStayDuration('hearth')")>=36000,'Dozing by the fire lasts as long as the high perches');
 assert(run("roomAnticChoices().some(c=>c.key==='toy')"),'The gingerbread toy can be carried around like the other plush toys');
 run("state.decor.shelf='shelf-rattan';");assert.equal(run("furnitureTarget('shelf').name"),'책장 위에 사뿐 올라가 쉬고 있어요','Other cabinets keep their words');
-console.log('Passed: nine Christmas items with seats and lights, fireplace mantel perch and hearth spot, snowflake rug and gingerbread toy.');
+// v121: patterned Christmas wallpapers and floors.
+{const {wallPatternMaterial,floorPlankColor,floorIcing,isWallPattern}=await import('../dist/decor-patterns3d.js');
+ const pick=id=>items.find(i=>i.id===id);for(const id of ['wall-candystripe','wall-snowfall','floor-peppermint','floor-gingerbread'])assert(pick(id)&&pick(id).price>0&&/^#[0-9a-f]{6}$/.test(pick(id).color),id+' is a buyable shop item');
+ for(const id of ['wall-candystripe','wall-snowfall']){const item=pick(id),m=wallPatternMaterial(item,item.color,[3,3.7],[-1.5,-.05]);assert(isWallPattern(item)&&m.map.image.data.length===128*128*4,id+' paints a wallpaper tile');assert(Math.abs(m.map.repeat.x*({candystripe:.6,snowflake:.85})[item.pattern]-3)<1e-9,'Wallpaper tiles keep their size in room units');
+  const px=m.map.image.data,colours=new Set();for(let i=0;i<px.length;i+=4*97)colours.add(px[i]+','+px[i+1]+','+px[i+2]);assert(colours.size>3,id+' has a visible pattern');}
+ assert.equal(wallPatternMaterial(pick('wall-sage'),'#e7ebdb',[1,1]),null,'Plain wallpapers stay plain');
+ const check=pick('floor-peppermint');assert.notEqual(floorPlankColor(check,0,0,'x'),floorPlankColor(check,0,1,'x'),'Peppermint planks alternate');assert.equal(floorIcing(check),null);
+ assert.equal(floorIcing(pick('floor-gingerbread')),'#fbf3e6','Gingerbread planks carry a sugar line');assert.equal(floorPlankColor(pick('floor-oak'),1,2,'#ded2bb'),'#ded2bb','Plain floors keep their colour');}
+console.log('Passed: nine Christmas items with seats and lights, fireplace mantel perch and hearth spot, snowflake rug and gingerbread toy, patterned wallpapers and floors.');

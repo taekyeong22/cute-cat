@@ -43,6 +43,7 @@
 | 배변 완료·불필요 시 탈출 | `room-life.js`의 `startLitterVisit()`, `cat-motion.js`의 `advanceLitterRefusal()` | `room-life.js`의 `exit` 단계는 밖에 도착할 때까지 다음 행동을 차단한다. `scene3d.js`, `room-antics3d.js` |
 | 캣휠 상품·모델·달리기 | `decor.js`, `models3d.js`, `catwheel3d.js` | `room-life.js`의 이용 조건, `scene3d.js`의 배치·주행·내려놓기, `catwheel3d.js`의 `catWheelDropPoint()`, `family.js`의 수면 제외 |
 | 가까운 그루밍·나란히 옆으로 눕기 | `family3d.js`(`familyGroomLayout()` V자 배치, `familyGroomVeeGap()`), `poses3d.js` | `family.js`의 `sideLie`/`rollTogether` 선택·진행, 불 앞 그루밍 자리는 `scene3d.js`의 `hearthGroomCenter()` |
+| 무늬 벽지·바닥(v121) | `decor-patterns3d.js`(`wallPatternMaterial()`, `floorPlankColor()`, `floorIcing()`) | 방은 `scene3d.js`, 상점 미리보기는 `graphics3d.js`, 썸네일은 `decor.js`의 `decorThumb()`, 상품은 `decor-christmas.js` |
 | 벽난로 선반·불 앞 자리 | `scene3d.js`의 `buildHearth()`(깔개·`targets.hearth`), `models3d.js`의 `fireplace` | `room-life.js`의 `furnitureTarget('hearth')`·`SEAT_KINDS`, `room-play.js`의 장소 후보 |
 | 사랑주기·별도 빗질 창 | `care.js`, `index.html`의 `careZoom`/`brushZoom` | 동작별 입력·보상은 `care.js`, 궁디팡팡은 `pat.js`; 3D 확대는 `closeups3d.js`, 입술·찡그린 표정은 `affection3d.js`; `poses3d.js`, `purr.js` |
 | 츄르·양치 | `churu.js`, `dental.js` | `closeups3d.js`, `lowpoly.css` |

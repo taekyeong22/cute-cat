@@ -3,8 +3,9 @@ import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,res
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
 import {initPlayGraphics} from './play3d.js?v=111';
 import {T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=117';
+import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=121';
 import {initCloseups} from './closeups3d.js?v=111';
-import {initGraphics} from './graphics3d.js?v=111';
+import {initGraphics} from './graphics3d.js?v=121';
 import {createRoomViewControls,roomCameraPose} from './view3d.js?v=118';
 import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=117';
 import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=111';
@@ -145,14 +146,15 @@ function hearthGroomCenter(pair){
 function buildRoom(d){
  clearGroup(world);world=group(scene);decorTargets={};toiletModels={};foodGroups=new Map();bowlModels={};hotspots=[];hotspotLayer.replaceChildren();curtains=[];cutaway={left:[],back:[]};shelfModel=null;wallShelfModel=null;waterBowlModel=null;cushionModel=null;toyModel=null;secondBedModel=null;secondTowerModel=null;secondWasteGroup=null;
  const playProps=[],prop=(object,key,label,useLabel='',supportY=null)=>{if(!object)return object;if(!object.userData.action)register(object,key,label);playProps.push({key,object,itemId:roomPropItem(key,d),label,useLabel,supportY});return object;};
- const wall=decorItem(d.wall).color,floor=decorItem(d.floor).color;const floorSelection=group(world);decorTargets.floor=[floorSelection];
+ const wallItem=decorItem(d.wall),floorItem=decorItem(d.floor),wall=wallItem.color,floor=floorItem.color,icing=floorIcing(floorItem);const floorSelection=group(world);decorTargets.floor=[floorSelection];
  const layout=familyRoomLayout(),{width,depth,x:cx,z:cz}=layout;
  box(world,'#b4a28b',cx,-.24,cz,width-.05,.44,depth-.06).name='room-floor-base';
  box(world,'#d5c5aa',cx,-.055,cz,width,.12,depth-.01);
  const cols=familyCount()>1?6:5,rows=familyCount()>1?16:13,pw=width/cols,pd=(depth-.14)/rows;
  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-  const shade=new T.Color(floor).multiplyScalar(.96+((row*3+col)%4)*.018).getStyle();
-  const plank=box(floorSelection,shade,cx-width/2+pw*(col+.5),.012,cz-depth/2+.07+pd*(row+.5),pw-.015,.075,pd-.013);plank.material=surfaceMaterial('wood',shade);plank.castShadow=false;
+  const shade=new T.Color(floorPlankColor(floorItem,row,col,floor)).multiplyScalar(.96+((row*3+col)%4)*.018).getStyle(),px=cx-width/2+pw*(col+.5),pz=cz-depth/2+.07+pd*(row+.5);
+  const plank=box(floorSelection,shade,px,.012,pz,pw-.015,.075,pd-.013);plank.material=surfaceMaterial('wood',shade);plank.castShadow=false;
+  if(icing)for(const e of [-1,1]){const line=box(floorSelection,icing,px+e*(pw/2-.07),.052,pz,.03,.008,pd-.12);line.castShadow=false;}
  }
  cutaway.left.push(box(world,wall,-5.12,1.8,cz,.2,3.7,depth-.05));
  const wallEnd=cx+width/2-.08,wallStart=-1.55;
@@ -162,6 +164,7 @@ function buildRoom(d){
  cutaway.back.push(box(world,wall,-2.65,3.38,-3.50,2.2,.54,.2));
  box(world,'#c4b598',cx,.15,-3.34,width-.3,.23,.13);box(world,'#c4b598',-4.98,.15,cz,.13,.23,depth-.35);
  box(world,'#e9deca',cx,3.66,-3.50,width,.15,.25);box(world,'#e9deca',-5.1,3.66,cz,.25,.15,depth-.05);
+ for(const piece of [...cutaway.left,...cutaway.back]){const side=piece===cutaway.left[0],s=piece.scale,o=piece.position,m=wallPatternMaterial(wallItem,'#'+piece.material.color.getHexString(),side?[s.z,s.y]:[s.x,s.y],side?[-(o.z+s.z/2),o.y-s.y/2]:[o.x-s.x/2,o.y-s.y/2]);if(m)piece.material=m;}
  decorTargets.wall=[...cutaway.left,...cutaway.back];
  const windowGroup=group(world,-2.65,2.07,-3.37);
  const windowFrame=group(windowGroup);cutaway.back.push(windowFrame);

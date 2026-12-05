@@ -10,5 +10,10 @@ DECOR_ITEMS.push(
  {id:'lamp-candycane',slot:'lamp',kind:'candylamp',name:'캔디케인 스탠드',desc:'빨강·하양 줄무늬 지팡이에 매단 금빛 조명',price:50,color:'#cf5e5c'},
  {id:'plant-poinsettia',slot:'plant',kind:'poinsettia',name:'포인세티아',desc:'금빛 화분에 핀 빨간 크리스마스 꽃',price:35,color:'#cf5e5c'},
  {id:'toy-gingerman',slot:'toy',kind:'gingerman',name:'진저맨 인형',desc:'아이싱 단추가 달린 쿠키 모양 삑삑 인형',price:30,color:'#c8935f'},
- {id:'wallart-wreath',slot:'wallart',kind:'wreath',name:'호랑가시 리스',desc:'빨간 열매와 리본을 단 초록 리스',price:25,color:'#5c8a5c'}
+ {id:'wallart-wreath',slot:'wallart',kind:'wreath',name:'호랑가시 리스',desc:'빨간 열매와 리본을 단 초록 리스',price:25,color:'#5c8a5c'},
+ // v121: patterned Christmas wallpapers and floors (drawn by decor-patterns3d.js; plain colour stays the fallback).
+ {id:'wall-candystripe',slot:'wall',name:'캔디케인 스트라이프',desc:'크림빛 바탕에 빨강·초록 줄무늬 벽지',price:40,color:'#f2e8d6',pattern:'candystripe',accent:['#cf7a72','#8fae88']},
+ {id:'wall-snowfall',slot:'wall',name:'눈 오는 밤 벽지',desc:'차분한 겨울 하늘빛에 하얀 눈송이',price:40,color:'#c9d8de',pattern:'snowflake',accent:['#fbfaf4']},
+ {id:'floor-peppermint',slot:'floor',name:'페퍼민트 체크',desc:'크림과 딸기빛 나무판이 번갈아 깔린 체크 바닥',price:40,color:'#ece1cf',pattern:'check',accent:['#d59f96']},
+ {id:'floor-gingerbread',slot:'floor',name:'진저브레드 우드',desc:'하얀 아이싱 선을 두른 시나몬빛 쿠키 바닥',price:40,color:'#c99a6e',pattern:'icing',accent:['#b8875c','#fbf3e6']}
 );
