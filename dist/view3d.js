@@ -1,5 +1,5 @@
 export const DEFAULT_ROOM_VIEW={yaw:Math.atan2(8,11),pitch:Math.atan2(6.25,Math.hypot(8,11)),zoom:1,panX:0,panY:0};
-export const ROOM_ZOOM_MIN=.7,ROOM_ZOOM_MAX=2.4;
+export const ROOM_ZOOM_MIN=.7,ROOM_ZOOM_MAX=4;
 const limit=(n,a,b)=>Math.max(a,Math.min(b,n));
 // WebKit can start a native selection/callout even after pointerdown is
 // cancelled. Block it only on custom gesture surfaces, not page controls.

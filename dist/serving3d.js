@@ -1,4 +1,4 @@
-import {protectTouchSurface} from './view3d.js?v=92';
+import {protectTouchSurface} from './view3d.js?v=118';
 import {T,group,box,ball,sphere,cyl,cone,line,mesh,fish,objectModel,flower} from './models3d.js?v=117';
 
 export function initServingGraphics({makeRenderer,lightScene,projectBounds,clearGroup}){

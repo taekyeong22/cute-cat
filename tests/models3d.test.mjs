@@ -105,7 +105,7 @@ for(let frame=0;frame<90;frame++){
  assert(length>=0&&length<=.085);assert(Math.abs(length-previous)<.027);assert.equal(packet.position.y,top);previous=length;
 }
 assert(stick.userData.churu.length<.001,'Paste settles back into outlet');
-assert.equal(normalizeRoomView({zoom:999,pitch:999}).zoom,2.4);assert.equal(normalizeRoomView({zoom:-9,pitch:-9}).zoom,.7);
+assert.equal(normalizeRoomView({zoom:999,pitch:999}).zoom,4,"The room zooms in up to four times");assert.equal(normalizeRoomView({zoom:3.2}).zoom,3.2);assert.equal(normalizeRoomView({zoom:-9,pitch:-9}).zoom,.7);
 assert.equal(normalizeRoomView({pitch:-10}).pitch,.28);assert.equal(normalizeRoomView({pitch:10}).pitch,1.2);
 assert(Math.abs(normalizeRoomView(DEFAULT_ROOM_VIEW).yaw-DEFAULT_ROOM_VIEW.yaw)<1e-12);
 console.log(`Passed: ${fur.length} coats × ${outfits.length} outfits × 3 growth stages; clothing coverage; quadruped care and play; visible cushions; grooming surfaces; room models; smooth paste; camera limits.`);
