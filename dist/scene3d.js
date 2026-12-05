@@ -122,8 +122,8 @@ function buildHearth(shelf){
  const base=cyl(rug,'#c98f6e',0,.058,0,.62,.62,.02,18),top=cyl(rug,'#e7c7a3',0,.07,0,.52,.52,.012,18);base.scale.z=top.scale.z=.72;for(const m of [base,top])m.castShadow=false;
  register(top,'hearth','벽난로 앞 · 불 쬐기');groundSurfaces.push(base,top);
 }
-// Mutual grooming sometimes starts by the fire: the spot nearest the hearth where the V fits and no bed or
-// tower hides the two meeting faces from the camera. The cats may sit under the raised window sill.
+// Mutual grooming sometimes starts by the fire: the spot by the hearth where the V fits, preferring the one where beds
+// and towers hide the least of the two faces (they may be partly hidden). The cats may sit under the raised window sill.
 // A cat counts as visible when a ray from its head toward the camera clears every tall object, the window sill included.
 function viewBlockers(){const boxes=[];for(const o of [bedModel,secondBedModel,furnitureModel,secondTowerModel,decorTargets.plant?.[0],shelfModel,cushionModel,windowSill,decorTargets.lamp?.[0]])o?.traverseVisible(n=>{if(n.isMesh&&n.name!=='soft-contact-shadow')boxes.push(new T.Box3().setFromObject(n,true).expandByScalar(.03));});return boxes;}
 function hiddenFromView(p,view,boxes,head=.5){const pitch=viewControls?.value?.pitch??.42,dir=new T.Vector3(Math.sin(view)*Math.cos(pitch),Math.sin(pitch),Math.cos(view)*Math.cos(pitch)),q=new T.Vector3();
@@ -132,11 +132,12 @@ function hearthGroomCenter(pair){
  if(!hearthFront||!pair||!shelfModel)return null;pair.atHearth??=Math.random()<.5;if(!pair.atHearth)return null;if(pair.hearthCenter)return pair.hearthCenter;
  const actors=(state.family?.cats||[]).map(c=>getCatActor(c.id));if(actors.length<2||actors.some(a=>!a))return null;
  const gap=familyGroomVeeGap(actors),radius=Math.max(...actors.map(a=>.46*a.userData.cat.shape.scale+.12)),view=pair.groomView??viewControls?.value?.yaw??0,boxes=viewBlockers();let best=null;
- // The V may turn up to ~35 degrees away from the camera to fit the space by the fire. Both heads and backs must
- // stay visible; when beds fill the front of the fireplace the cats groom on the rug as before.
+ // The V may turn up to ~35 degrees away from the camera to fit the space by the fire. Each hidden head or back
+ // point costs as much as moving 0.6 farther away; only when no V fits by the fire do the cats groom on the rug.
  for(let a=.3;a<=1.71;a+=.2)for(let b=-1.2;b<=1.21;b+=.2){const p=shelfModel.localToWorld(new T.Vector3(b,0,.9+a)),c=[p.x,0,p.z],dist=Math.hypot(a,b*.8);if(best&&dist>=best.score)continue;
-  for(const turn of [0,-.3,.3,-.6,.6]){const score=dist+.8*Math.abs(turn);if(best&&score>=best.score)continue;const yaw=view+turn,vee=familyGroomLayout(c,gap,yaw);
-   if(vee.every(v=>clearFloorSpot([v.position],radius,[],['window'])&&[.3,.75].every(k=>!hiddenFromView([c[0]-Math.sin(v.yaw)*k,0,c[2]-Math.cos(v.yaw)*k],view,boxes,.45))))best={c,yaw,score};}}
+  for(const turn of [0,-.3,.3,-.6,.6]){let score=dist+.8*Math.abs(turn);if(best&&score>=best.score)continue;const yaw=view+turn,vee=familyGroomLayout(c,gap,yaw);
+   if(!vee.every(v=>clearFloorSpot([v.position],radius,[],['window'])))continue;for(const v of vee)for(const k of [.3,.75])if(hiddenFromView([c[0]-Math.sin(v.yaw)*k,0,c[2]-Math.cos(v.yaw)*k],view,boxes,.45))score+=.6;
+   if(!best||score<best.score)best={c,yaw,score};}}
  if(!best){pair.atHearth=false;return null;}
  pair.hearthCenter=best.c;pair.groomView=best.yaw;pair.navigationIgnore=['window'];return best.c;
 }
