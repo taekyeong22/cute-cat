@@ -20,7 +20,7 @@ import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,anima
 
 const room=document.querySelector('#room');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const targets={home:[0,0,.9],bed:[-3.1,0,-.05],window:[-2.65,1.02,-2.37],cushion:[-1.6,.34,1.5],yarn:[-4.0,0,2.1],toilet:[3.9,.28,1.8],bowl:[1.65,0,2.70],furniture:[3.1,1.4,-.85],toy:[-2.0,0,2.85],shelf:[-4.72,1.21,-1.70],wallShelf:[-.08,2.04,-2.90],water:[.25,0,2.72]};
+const targets={home:[0,0,.9],bed:[-3.1,0,.3],window:[-2.65,1.02,-2.37],cushion:[-1.6,.34,1.5],yarn:[-4.0,0,2.1],toilet:[3.9,.28,1.8],bowl:[1.65,0,2.70],furniture:[3.1,1.4,-.85],toy:[-2.0,0,2.85],shelf:[-4.72,1.21,-1.70],wallShelf:[-.08,2.04,-2.90],water:[.25,0,2.72]};
 let renderer,scene,camera,world,roomCat,roomPlayGraphics,familyGraphics,renderCatId='',catSignature='',decorSignature='',weatherSignature='',wasteSignature='',last=0,hovered=null;
 let decorTargets={},studioHighlight=null,highlightKey='',highlightPairs=[],highlightMaterial=null;
 const obstacleBounds=new WeakMap();
@@ -115,10 +115,11 @@ const HEARTH_RADIUS=.46*.8+.12,HEARTH_YAW=.35;
 function buildHearth(shelf){
  delete targets.hearth;delete targets.hearth2;hearthFront=null;if(shelf?.kind!=='fireplace'||!shelfModel)return;
  shelfModel.updateWorldMatrix(true,true);const at=(x,z)=>{const p=shelfModel.localToWorld(new T.Vector3(x,0,z));return[p.x,0,p.z];},near=[],far=[];
- // Prefer the window side of the fire: the default bed stands in front of the hearth. The raised sill is no floor obstacle here.
- for(const z of [.95,1.1,1.25,1.4])for(const x of [.55,.4,.25,.1,-.05,-.2,-.35])near.push(at(x,z));for(const z of [1.6,1.85,2.1])for(const x of [.3,0,-.3])far.push(at(x,z));
- targets.hearth=clearFloorSpot(near,HEARTH_RADIUS,[],['window'])||at(.3,1.05);targets.hearth2=clearFloorSpot([...near,...far],HEARTH_RADIUS,[targets.hearth],['window'])||targets.hearth;hearthFront=at(0,.9);
- const rug=group(world,targets.hearth[0],0,targets.hearth[2]);rug.name='hearth-rug';rug.rotation.y=shelfModel.rotation.y;
+ // The hearth rug and the dozing cat sit right in front of the fire opening; a second cat lies beside it.
+ // The raised window sill is no floor obstacle here.
+ for(const z of [.95,1.1,1.25])for(const x of [0,.15,-.15,.3,-.3])near.push(at(x,z));for(const z of [1.95,1.75,2.15])for(const x of [-.5,.5,-.3,.3,-.7,.7])far.push(at(x,z));
+ targets.hearth=clearFloorSpot(near,HEARTH_RADIUS,[],['window'])||at(0,1.05);targets.hearth2=clearFloorSpot([...near,...far],HEARTH_RADIUS,[targets.hearth],['window'])||targets.hearth;hearthFront=at(0,.9);
+ const rugAt=at(0,1.1),rug=group(world,rugAt[0],0,rugAt[2]);rug.name='hearth-rug';rug.rotation.y=shelfModel.rotation.y;
  const base=cyl(rug,'#c98f6e',0,.058,0,.62,.62,.02,18),top=cyl(rug,'#e7c7a3',0,.07,0,.52,.52,.012,18);base.scale.z=top.scale.z=.72;for(const m of [base,top])m.castShadow=false;
  register(top,'hearth','벽난로 앞 · 불 쬐기');groundSurfaces.push(base,top);
 }
@@ -132,11 +133,11 @@ function hearthGroomCenter(pair){
  if(!hearthFront||!pair||!shelfModel)return null;pair.atHearth??=Math.random()<.5;if(!pair.atHearth)return null;if(pair.hearthCenter)return pair.hearthCenter;
  const actors=(state.family?.cats||[]).map(c=>getCatActor(c.id));if(actors.length<2||actors.some(a=>!a))return null;
  const gap=familyGroomVeeGap(actors),radius=Math.max(...actors.map(a=>.46*a.userData.cat.shape.scale+.12)),view=pair.groomView??viewControls?.value?.yaw??0,boxes=viewBlockers();let best=null;
- // The V may turn up to ~35 degrees away from the camera to fit the space by the fire. Each hidden head or back
- // point costs as much as moving 0.6 farther away; only when no V fits by the fire do the cats groom on the rug.
- for(let a=.3;a<=1.71;a+=.2)for(let b=-1.2;b<=1.21;b+=.2){const p=shelfModel.localToWorld(new T.Vector3(b,0,.9+a)),c=[p.x,0,p.z],dist=Math.hypot(a,b*.8);if(best&&dist>=best.score)continue;
+ // The V sits right in front of the fire opening and may turn up to ~35 degrees away from the camera to fit.
+ // Hidden heads only break ties between those spots; only when no V fits there do the cats groom on the rug.
+ for(let a=.3;a<=1.11;a+=.2)for(let b=-.4;b<=.41;b+=.2){const p=shelfModel.localToWorld(new T.Vector3(b,0,.9+a)),c=[p.x,0,p.z],dist=Math.hypot(a,b*.8);if(best&&dist>=best.score)continue;
   for(const turn of [0,-.3,.3,-.6,.6]){let score=dist+.8*Math.abs(turn);if(best&&score>=best.score)continue;const yaw=view+turn,vee=familyGroomLayout(c,gap,yaw);
-   if(!vee.every(v=>clearFloorSpot([v.position],radius,[],['window'])))continue;for(const v of vee)for(const k of [.3,.75])if(hiddenFromView([c[0]-Math.sin(v.yaw)*k,0,c[2]-Math.cos(v.yaw)*k],view,boxes,.45))score+=.6;
+   if(!vee.every(v=>clearFloorSpot([v.position],radius,[],['window'])))continue;for(const v of vee)for(const k of [.3,.75])if(hiddenFromView([c[0]-Math.sin(v.yaw)*k,0,c[2]-Math.cos(v.yaw)*k],view,boxes,.45))score+=.05;
    if(!best||score<best.score)best={c,yaw,score};}}
  if(!best){pair.atHearth=false;return null;}
  pair.hearthCenter=best.c;pair.groomView=best.yaw;pair.navigationIgnore=['window'];return best.c;
