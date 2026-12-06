@@ -1,5 +1,5 @@
 import {T} from './models3d.js?v=117';
-import {applyRoomRunPose} from './poses3d.js?v=117';
+import {applyRoomRunPose} from './poses3d.js?v=126';
 export function catWheelAnchor(model){if(!model?.userData.catWheel)return null;model.updateWorldMatrix(true,true);const p=model.localToWorld(new T.Vector3(0,0,.04));p.y=0;return p.toArray();}
 export function catWheelDropPoint(cat,model,point){
  if(!model?.userData.catWheel)return null;model.updateWorldMatrix(true,true);const p=model.worldToLocal(new T.Vector3(...point)),room=Math.max(.12,model.userData.catWheel.radius-.64*cat.userData.cat.shape.scale/model.scale.x-.10);p.x=Math.max(-room,Math.min(room,p.x));p.z=Math.max(-.08,Math.min(.08,p.z));p.y=0;const result=model.localToWorld(p);result.y=0;return result.toArray();

@@ -42,7 +42,14 @@ function legs(q,feet,hipY){
  for(let i=0;i<q.front.length;i++){const f=q.front[i];f.paw.position.copy(feet[i]);legBetween(f.upper,new T.Vector3(f.side*.23,.47,.32),feet[i]);}
  for(const b of q.back){b.thigh.position.set(b.side*.23,hipY-.16,-.33);b.paw.position.set(b.side*.24,.11,-.38);legBetween(b.shin,new T.Vector3(b.side*.24,hipY-.24,-.36),b.paw.position,.13);}
 }
-export function resetCatPose(cat){const c=cat.userData.cat;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.wandGrab=null;c.rolling=false;c.yawnMouth.visible=false;c.grooming=null;c.tongue.visible=false;c.tongue.position.set(0,-.3,.588);c.tongue.scale.y=.095;if(!c.poseRest)return;c.quad.root.visible=false;c.torso.scale.copy(c.poseRest.torsoScale);c.outfit.scale.copy(c.poseRest.outfitScale);c.torso.visible=true;c.outfit.visible=true;c.tail.visible=true;c.head.position.copy(c.poseRest.head);c.head.scale.copy(c.poseRest.headScale);c.head.rotation.set(0,0,0);c.gearNeck.position.copy(c.poseRest.neck);c.gearBack.position.copy(c.poseRest.back);for(const [gear,scale] of [[c.gearNeck,c.poseRest.neckScale],[c.gearBack,c.poseRest.backScale]]){gear.rotation.set(0,0,0);gear.scale.copy(scale);}}
+// v126: the tongue comes out of the mouth. The mouth point is read once from the smile lines (head space, every growth stage),
+// and the tongue hangs from it, tipped forward by tilt; its top stays tucked at the lip however long it gets.
+export function catMouthAnchor(cat){const c=cat.userData?.cat||cat;if(c.mouthAnchor)return c.mouthAnchor;const b=new T.Box3(),m=new T.Matrix4();
+ c.smile.traverse(n=>{if(!n.isMesh)return;m.identity();for(let o=n;o&&o!==c.head;o=o.parent){o.updateMatrix();m.premultiply(o.matrix);}n.geometry.computeBoundingBox();b.union(n.geometry.boundingBox.clone().applyMatrix4(m));});
+ c.mouthAnchor=b.isEmpty()?new T.Vector3(0,-.24,.5):new T.Vector3(0,b.min.y+.004,b.max.z-.014);return c.mouthAnchor;}
+export function placeTongue(cat,{x=0,length=.095,tilt=.45}={}){const c=cat.userData?.cat||cat,m=catMouthAnchor(c),r=Math.max(0,length-.018);
+ c.tongue.position.set(m.x+x,m.y-Math.cos(tilt)*r,m.z+Math.sin(tilt)*r);c.tongue.rotation.set(-tilt,0,0);c.tongue.scale.y=length;}
+export function resetCatPose(cat){const c=cat.userData.cat;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.wandGrab=null;c.rolling=false;c.yawnMouth.visible=false;c.grooming=null;c.tongue.visible=false;placeTongue(cat);if(!c.poseRest)return;c.quad.root.visible=false;c.torso.scale.copy(c.poseRest.torsoScale);c.outfit.scale.copy(c.poseRest.outfitScale);c.torso.visible=true;c.outfit.visible=true;c.tail.visible=true;c.head.position.copy(c.poseRest.head);c.head.scale.copy(c.poseRest.headScale);c.head.rotation.set(0,0,0);c.gearNeck.position.copy(c.poseRest.neck);c.gearBack.position.copy(c.poseRest.back);for(const [gear,scale] of [[c.gearNeck,c.poseRest.neckScale],[c.gearBack,c.poseRest.backScale]]){gear.rotation.set(0,0,0);gear.scale.copy(scale);}}
 export function applyPatPose(cat,pulse=0,time=0){
  const c=cat.userData.cat,q=showQuad(cat);cat.rotation.y=Math.PI*.78;
  q.spine.position.set(0,.53-pulse*.012,0);q.spine.rotation.set(.25,0,0);q.hips.position.set(0,.78-pulse*.022,-.34);q.hips.scale.set(q.rx+.02,.34-pulse*.012,.30);
@@ -151,9 +158,13 @@ function feedingReach(cat,pitch=.38){const scale=cat.userData.cat.restHeadScale;
 export function drinkingAnchor(cat,point=[.25,0,2.72],yaw=0,pitch=.38){const distance=Math.max(feedingReach(cat,pitch),.49*cat.userData.cat.shape.scale+.48);return[point[0]-Math.sin(yaw)*distance,0,point[2]-Math.cos(yaw)*distance];}
 export function applyDrinkPose(cat,time=0,waterHeight=.235,pitch=.38){
  const c=cat.userData.cat,q=applyLoafPose(cat,time),head=c.head,surface=Math.max(.27,waterHeight);head.rotation.set(pitch+Math.sin(time*8)*.025,0,0);const mouth=new T.Vector3(0,-.3,.60).multiply(head.scale).applyEuler(head.rotation);
- head.position.set(0,(surface+.025-cat.position.y)/cat.scale.y-mouth.y,.45);// v107: reaching up to the bowl lifts the chest on straight front legs instead of stretching a long neck.
+ const realMouth=catMouthAnchor(c).clone().multiply(head.scale).applyEuler(head.rotation);
+ head.position.set(0,(surface+.025-cat.position.y)/cat.scale.y-mouth.y,.45+mouth.z-realMouth.z);// v126: lean so the real mouth (not a point in front of it) is over the bowl.// v107: reaching up to the bowl lifts the chest on straight front legs instead of stretching a long neck.
  const lift=Math.max(0,head.position.y-.89)*.9,neckBase=.42+lift;if(lift>0){q.spine.position.y+=lift*.5;q.spine.rotation.x=-Math.atan2(lift*.5,.55);for(const f of q.front){const paw=new T.Vector3(f.side*.13,.105,.38);f.upper.visible=true;f.paw.position.copy(paw);f.paw.scale.set(.12,.09,.14);legBetween(f.upper,new T.Vector3(f.side*.2,.42+lift*.85,.3),paw,.1);}}q.neck.position.set(0,(head.position.y+neckBase)/2,.35);q.neck.scale.set(.25,Math.max(.22,(head.position.y-neckBase)/2+.14),.25);c.gearNeck.position.set(0,head.position.y-.25,.38);
- c.tongue.visible=Math.sin(time*12)>.05;const depth=Math.max(0,surface-waterHeight)/(2*cat.scale.y*head.scale.y*Math.cos(head.rotation.x));c.tongue.position.set(0,-.29-depth,.68);c.tongue.scale.y=.095*(.4+Math.max(0,Math.sin(time*12))*.5)+depth;c.eyes.visible=false;c.closed.visible=true;c.sad.visible=false;return q;
+ c.tongue.visible=Math.sin(time*12)>.05;// v126: the tongue hangs from the mouth; at each lap it reaches just under the actual water line, at every age and water level.
+ const tilt=1.0,m=catMouthAnchor(c),dir=new T.Vector3(0,-Math.cos(tilt),Math.sin(tilt)),at=v=>v.clone().multiply(head.scale).applyEuler(head.rotation).y,
+  mouthY=head.position.y+at(m),down=at(dir),target=(waterHeight-.02-cat.position.y)/cat.scale.y,reach=Math.max(.06,((target-mouthY)/down+.018)/2);
+ placeTongue(cat,{length:reach*Math.min(1,.45+.65*Math.max(0,Math.sin(time*12))),tilt});c.eyes.visible=false;c.closed.visible=true;c.sad.visible=false;return q;
 }
 // The bowl's outer rim is .36 wide in radius. Keep tucked paws and torso
 // behind it; the muzzle reaches the near edge of the food, not its center.
@@ -193,7 +204,7 @@ export function applyGroomPose(cat,progress,time=0,sad=false,headLift=0,pawArc=0
  cat.updateMatrixWorld(true);const target=q.root.worldToLocal(c.head.localToWorld(localTarget)),rest=new T.Vector3(side*.12,.105,.30),shoulder=new T.Vector3(side*.23,.43+Math.max(0,headLift)*.85,.28);paw.paw.position.copy(rest).lerp(target,blend);paw.paw.position.y+=Math.sin(blend*Math.PI)*pawArc;paw.paw.scale.set(.115,.105,.14);paw.upper.visible=true;
  if(!lick&&blend>.15){const elbow=q.root.worldToLocal(c.head.localToWorld(new T.Vector3(side*.63,-.35,.55))).lerp(shoulder,1-blend);legBetween(paw.upper,shoulder,elbow,.10);q.groomForearm.visible=true;legBetween(q.groomForearm,elbow,paw.paw.position,.085);}else legBetween(paw.upper,shoulder,paw.paw.position,.10);
  if(headLift>0)for(const f of q.front)if(f!==paw){const p=new T.Vector3(f.side*.13,.105,.36);f.upper.visible=true;f.paw.position.copy(p);legBetween(f.upper,new T.Vector3(f.side*.2,.42+headLift*.85,.3),p,.1);}
- c.tongue.visible=lick&&blend>.7&&Math.sin(phase*44)>.05;c.tongue.position.set(side*.10,-.27,.61);c.tongue.scale.y=.095*(.42+Math.max(0,Math.sin(phase*44))*.35);
+ c.tongue.visible=lick&&blend>.7&&Math.sin(phase*44)>.05;placeTongue(cat,{x:side*.025,length:.095*(.42+Math.max(0,Math.sin(phase*44))*.35),tilt:.55});
  if(!sad){c.eyes.visible=false;c.closed.visible=true;c.sad.visible=false;c.smile.visible=true;}c.grooming={phase:lick?'lick':'wipe',side,paw:paw.paw};return q;
 }
 export function applyPostMealGroomPose(cat,progress,time=0,bowlTop=.34,groundY=.0555){const c=cat.userData.cat,lift=Math.max(0,(bowlTop+.03-groundY)/c.shape.scale-(.89-.68*c.restHeadScale.y));return applyGroomPose(cat,progress,time,false,lift,.22/c.shape.scale);}
@@ -253,7 +264,7 @@ export function applyRoomCarryPose(cat,time=0,cushion=false){
 export function applyFamilyGroomPose(cat,elapsed=0,role=0,time=0){
  const c=cat.userData.cat,q=applyLoafPose(cat,time),turn=Math.floor(elapsed/2)%2,licking=turn===role,pulse=Math.max(0,Math.sin(elapsed*9));
  c.head.rotation.set(licking?-.08+Math.sin(elapsed*9)*.035:.08,0,licking?-.035:.07);c.head.position.z+=licking?.035:0;
- c.tongue.visible=licking&&pulse>.15;c.tongue.position.set(0,-.22,.63);c.tongue.scale.y=.095*(.5+pulse*.45);c.eyes.visible=false;c.closed.visible=true;c.sad.visible=false;c.smile.visible=true;
+ c.tongue.visible=licking&&pulse>.15;placeTongue(cat,{length:.095*(.5+pulse*.45),tilt:.8});c.eyes.visible=false;c.closed.visible=true;c.sad.visible=false;c.smile.visible=true;
  q.spine.position.y+=Math.sin(elapsed*2)*.004;return q;
 }
 export function applyFamilyPawPose(cat,elapsed=0,role=0,feisty=false,time=0){

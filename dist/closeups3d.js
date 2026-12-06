@@ -1,6 +1,6 @@
 import {createKissLips,applyKissExpression} from './affection3d.js?v=111';
 import {T,group,box,ball,sphere,line,mat,poop,tool,objectModel,createCat,animateChuruStick,catSurfaceAnchor} from './models3d.js?v=117';
-import {applyPatPose} from './poses3d.js?v=117';
+import {applyPatPose,placeTongue} from './poses3d.js?v=126';
 import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=111';
 import {createNailGraphics} from './nails3d.js?v=111';
 import {updateBathCat,bathScreenZones} from './bath3d.js?v=111';
@@ -62,7 +62,7 @@ export function initCloseups(api){
   c.eyes.visible=!sad&&!relaxed&&!licking;c.closed.visible=relaxed||licking;c.sad.visible=sad;c.smile.visible=mode!=='teeth'&&!sad;
   c.dental.visible=mode==='teeth';c.tongue.visible=licking;
   c.head.rotation.x=licking?Math.sin(t*12)*.028:relaxed?-.025:0;c.head.rotation.z=relaxed?Math.sin(t*2)*.015:0;
-  c.tongue.scale.y=licking?.095*(.65+Math.max(0,Math.sin(t*15))*.65):.095;
+  placeTongue(cat,{length:licking?.095*(.65+Math.max(0,Math.sin(t*15))*.65):.095});
   c.body.position.y=Math.sin(t*2)*.006;c.tail.rotation.y=Math.sin(t)*.1;if(mode==='kiss')applyKissExpression(cat,performance.now()<kissTouchUntil,t,reduced);
   if(mode==='teeth'){
    for(let i=0;i<c.toothSpots.length;i++){const s=state.dental.spots.find(s=>s.id===i),m=c.toothSpots[i];m.visible=!!s&&s.progress<1;m.scale.set(.025*(1-(s?.progress||0)*.55),.018,.012);patchRect(document.querySelector(`#tooth-dirt-${i}`),()=>c.toothSpots[i]);}

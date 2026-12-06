@@ -2,11 +2,11 @@
 // their walking/hopping/lying poses, and the play frames that bring a held cat to the dog.
 // The visit schedule, the held cat and the activity choice come from dog-visit.js.
 import {T} from './models3d.js?v=117';
-import {applyFamilyGroomPose,applyFamilyPawPose,applyRollPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,animateRoomToy,applyPlayPose,applyKneadPose} from './poses3d.js?v=117';
+import {applyFamilyGroomPose,applyFamilyPawPose,applyRollPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,animateRoomToy,applyPlayPose,applyKneadPose} from './poses3d.js?v=126';
 import {roomInteractionPoint} from './room-paths.js?v=94';
 import {roomCatObstacle} from './room-contact.js?v=94';
 import {contactShadow} from './render-quality.js?v=92';
-import {familyGroomGap} from './family3d.js?v=117';
+import {familyGroomGap} from './family3d.js?v=126';
 
 export const DOG_LOOKS={
  meru:{kind:'yorkie',size:.78,c:{tan:'#c99a5e',gold:'#d9ad6e',steel:'#6a737e',nose:'#2b2523',eyes:'#231d1b',bow:'#df6f72'}},

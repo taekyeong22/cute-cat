@@ -1,5 +1,5 @@
 import {T,createCat,objectModel,catGrowthProfile} from './models3d.js?v=117';
-import {resetCatPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,applyFamilyGroomPose,applyFamilyPawPose,applyBugHuntPose,bugWithinReach,applyRoomPushPose,applyDrinkPose,drinkingAnchor,applyWandCatchPose,applyPlayPose,applyEatPose,eatingAnchor,applyLitterPose,litterAnchor,applyPerchPose,applySharedRestPose,applyFamilyToyPose,applySideLiePose,applyRollPose} from './poses3d.js?v=117';
+import {resetCatPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,applyFamilyGroomPose,applyFamilyPawPose,applyBugHuntPose,bugWithinReach,applyRoomPushPose,applyDrinkPose,drinkingAnchor,applyWandCatchPose,applyPlayPose,applyEatPose,eatingAnchor,applyLitterPose,litterAnchor,applyPerchPose,applySharedRestPose,applyFamilyToyPose,applySideLiePose,applyRollPose} from './poses3d.js?v=126';
 import {restAnchor,restSurface,placeOnRestSurface,placeOnGround,placeRoomToyOnGround} from './rest-surfaces.js?v=111';
 import {contactShadow} from './render-quality.js?v=92';
 import {roomInteractionPoint} from './room-paths.js?v=94';
