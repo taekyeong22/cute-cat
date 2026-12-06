@@ -14,9 +14,9 @@ const DOG_GAP=[900000,2400000];                          // 15–40 minutes betw
 const DOG_LEAVE_TIMEOUT=25000;
 const DOG_WATER_SIP=.08;
 // Together activities hold one free cat; the others are the dog's own.
-const DOG_TOGETHER=Object.freeze(['greet','chase','roll','groom','punch','nap','bounce']);
-const DOG_ACTIVITY_SECONDS=Object.freeze({greet:6,chase:14,roll:10,groom:12,punch:8,nap:16,bounce:10,napJoin:20,water:5,rugRoll:8,sniffHouse:5,sniffTower:5,toy:7,wander:4});
-const DOG_ACTIVITY_WEIGHTS=Object.freeze({chase:3,bounce:2.5,roll:2,groom:2,punch:2,nap:1.5,greet:.5,napJoin:3,water:1.5,rugRoll:1,sniffHouse:1,sniffTower:1,toy:1.2,wander:.8});
+const DOG_TOGETHER=Object.freeze(['greet','chase','roll','groom','punch','nap','bounce','boop','lick','tailSwat','knead','toyTogether']);
+const DOG_ACTIVITY_SECONDS=Object.freeze({greet:6,chase:14,roll:10,groom:12,punch:8,nap:16,bounce:10,boop:5,lick:8,tailSwat:9,knead:10,toyTogether:10,napJoin:20,water:5,rugRoll:8,sniffHouse:5,sniffTower:5,toy:7,wander:4});
+const DOG_ACTIVITY_WEIGHTS=Object.freeze({chase:3,bounce:2.5,roll:2,groom:2,punch:2,nap:1.5,greet:.5,boop:1.5,lick:1.5,tailSwat:2,knead:1.5,toyTogether:2,napJoin:3,water:1.5,rugRoll:1,sniffHouse:1,sniffTower:1,toy:1.2,wander:.8});
 let dogVisitRuntime=null,dogVisitCardTimer=null;
 
 function dogVisitDayKey(now=Date.now()){
@@ -108,7 +108,9 @@ function dogVisitHoldsAny(){return !!dogVisitRuntime?.hold;}
 // ends, so the dog can invite it; after each play together it gets 10–20 s of its own time first.
 // Needs (toilet, water, meals, sleep) are never held back by this.
 function dogVisitPartner(){const ids=dogCatIds(),active=typeof activeCatId==='function'?activeCatId():'first';return [active,...ids.filter(id=>id!==active)].find(id=>!dogCatData(id)?.sleeping)||null;}
-function dogVisitWaitsFor(id,now=Date.now()){const r=dogVisitRuntime;return !!r&&r.phase!=='leave'&&!r.hold&&dogVisitPartner()===id&&now>=(r.ownUntil||0);}
+function dogVisitWaitsFor(id,now=Date.now()){const r=dogVisitRuntime;if(!r||r.phase==='leave'||r.hold||dogVisitPartner()!==id||now<(r.ownUntil||0))return false;
+ // Only a cat on the floor waits; one up on furniture keeps its routine so it comes back down instead of staying there.
+ const view=typeof window!=='undefined'?window.nyang3d?.catState?.(id):null;return !(view&&(view.climbing||view.supported));}
 function dogVisitHoldCat(id){
  if(!dogVisitRuntime||!dogCatFree(id))return false;
  const active=typeof activeCatId==='function'?activeCatId():'first';
@@ -136,7 +138,7 @@ function chooseDogActivity(room={},roll=Math.random(),free=null,sleeping=null){
   if(free.length)return dogActivity('greet',free[0]);
   if(sleeping.length)return dogActivity('napJoin',sleeping[0]);
  }
- if(free.length)for(const kind of DOG_TOGETHER)options.push([kind,free[0]]);
+ if(free.length)for(const kind of DOG_TOGETHER)if(kind!=='toyTogether'||room.toy)options.push([kind,free[0]]);
  if(sleeping.length)options.push(['napJoin',sleeping[0]]);
  if(water)options.push(['water',null]);
  if(room.rug!==false)options.push(['rugRoll',null]);
@@ -182,6 +184,11 @@ function dogVisitLine(){
   punch:`${catIs} ${dog}에게 냥냥펀치! ${dog}는 신나서 폴짝폴짝`,
   nap:`${catAnd} ${dog}가 꼭 붙어서 같이 낮잠을 자요`,
   bounce:`${dog}가 식빵 굽는 ${cat} 주변을 방방 뛰며 꼬리를 흔들어요`,
+  boop:`${catAnd} ${dog}가 코를 톡 맞대고 인사해요`,
+  lick:`${dog}가 ${cat} 얼굴을 할짝할짝 핥아 줘요`,
+  tailSwat:`${catIs} 살랑살랑 흔들리는 ${dog} 꼬리를 앞발로 톡톡 잡으려 해요`,
+  knead:`${catIs} 엎드린 ${dog} 옆구리에 꾹꾹이를 해 줘요`,
+  toyTogether:`${catAnd} ${dog}가 장난감을 같이 톡톡 갖고 놀아요`,
   napJoin:`${dog}가 자고 있는 ${cat} 옆에 살며시 누워 같이 자요`,
   water:`${dog}가 고양이 물그릇에서 물을 할짝할짝 마셔요`,
   rugRoll:`${dog}가 러그 위에서 데굴데굴 뒹굴어요`,

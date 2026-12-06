@@ -11,7 +11,7 @@ import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdleP
 import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=111';
 import {createRoomPlayGraphics} from './room-antics3d.js?v=115';
 import {updateBathCat} from './bath3d.js?v=111';
-import {createDogGraphics} from './dogs3d.js?v=123';
+import {createDogGraphics} from './dogs3d.js?v=124';
 import {createFamilyGraphics,familyRestTarget,familyGroomVeeGap,familyGroomLayout} from './family3d.js?v=117';
 import {createRoomPathfinder} from './room-paths.js?v=94';
 import {continuousCatStep,continuousCatYaw,createCatAscent,createCatDescent,advanceCatAscent,advanceLitterRefusal} from './cat-motion.js?v=92';

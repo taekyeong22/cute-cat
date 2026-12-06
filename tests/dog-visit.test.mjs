@@ -69,9 +69,14 @@ const cat=name=>({name,full:80,joy:80,clean:80,energy:80,sleeping:false});
  state.meal={type:'dry'};c.clock.now+=1000;run(c,'tickDogVisit()');
  assert(!run(c,"dogVisitHoldsCat('first')"),'Mealtime releases the cat at once');assert(state.roomNextActivity>c.clock.now,'The released cat resumes its own life shortly');
  delete state.meal;
+ // Waiting for the dog: only a cat on the floor waits; one up on furniture keeps its routine (and so comes back down).
+ run(c,'dogVisitRuntime.ownUntil=0');assert(run(c,"dogVisitWaitsFor('first')"),'A free floor cat waits for the dog');
+ c.window.nyang3d.catState=()=>({walking:false,pending:false,climbing:false,supported:true});assert(!run(c,"dogVisitWaitsFor('first')"),'A cat on furniture is not frozen there');
+ c.window.nyang3d.catState=()=>({walking:false,pending:false,climbing:false,supported:false});assert(!run(c,"dogVisitWaitsFor('second')"),'Only one partner waits');
  const kinds=new Set();for(let i=0;i<200;i++){const a=run(c,`dogVisitNextActivity({water:true,rug:true,house:true,tower:true,toy:true},${(i*.618)%1})`);kinds.add(a.kind);
   if(a.together)assert(run(c,`dogVisitHoldsCat('${a.catId}')`),'Together activities hold their cat');run(c,'dogVisitActivityDone()');assert(!run(c,'dogVisitHoldsAny()'));}
- for(const k of ['chase','roll','groom','punch','nap','bounce','water','rugRoll','sniffHouse','sniffTower','toy','wander'])assert(kinds.has(k),`${k} happens`);
+ for(const k of ['chase','roll','groom','punch','nap','bounce','boop','lick','tailSwat','knead','toyTogether','water','rugRoll','sniffHouse','sniffTower','toy','wander'])assert(kinds.has(k),`${k} happens`);
+ for(let i=0;i<120;i++){const a=run(c,`dogVisitNextActivity({water:false,rug:true},${(i*.618)%1})`);assert.notEqual(a.kind,'toyTogether','Without a toy there is no toy play together');run(c,'dogVisitActivityDone()');}
  state.sleeping=true;state.family.cats[1].data.sleeping=true;
  const join=run(c,'dogVisitNextActivity({rug:true},0)');assert(['napJoin','water','rugRoll','wander'].includes(join.kind)&&!join.together,'Sleeping cats are never pulled into play');run(c,'dogVisitActivityDone()');
  run(c,"dogVisitRuntime.greeted=false");const nap=run(c,'dogVisitNextActivity({},0)');assert.equal(nap.kind,'napJoin','With every cat asleep the dog curls up beside one');
@@ -93,8 +98,9 @@ const cat=name=>({name,full:80,joy:80,clean:80,energy:80,sleeping:false});
 // --- the room life and family play stand aside while a dog holds a cat --------------------------------
 {
  const html=src('index.html'),order=['water.js','family.js','dog-visit.js','game.js'].map(f=>html.indexOf('"'+f+'?v='));
- assert(order.every(i=>i>0)&&order[2]<order[3],'dog-visit.js loads before game.js');assert.match(html,/scene3d\.js\?v=123/);assert.match(html,/name="nyang-build" content="123"/);
+ assert(order.every(i=>i>0)&&order[2]<order[3],'dog-visit.js loads before game.js');{const build=html.match(/name="nyang-build" content="(\d+)"/)[1];assert.equal(html.match(/scene3d\.js\?v=(\d+)/)[1],build,'scene3d.js is refreshed with the build');assert.equal(html.match(/dog-visit\.js\?v=(\d+)/)[1],build,'dog-visit.js is refreshed with the build');}
  assert.match(src('room-life.js'),/dogVisitHoldsCat\(activeCatId\(\)\)/,'roomLifeBusy respects the dog');assert.match(src('family.js'),/dogVisitHoldsAny\(\)/,'Family play waits for the dog');
  assert.match(src('scene3d.js'),/dogGraphics\?\.catFrame\(id\)/,'The held cat follows the dog play frame');
+ assert.match(src('dogs3d.js'),/familyGroomGap\(\[cat\]\)/,'Dog play spacing uses the cat\'s real face length');
 }
 console.log('dog visit tests passed');

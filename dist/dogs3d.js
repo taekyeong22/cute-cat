@@ -2,10 +2,11 @@
 // their walking/hopping/lying poses, and the play frames that bring a held cat to the dog.
 // The visit schedule, the held cat and the activity choice come from dog-visit.js.
 import {T} from './models3d.js?v=117';
-import {applyFamilyGroomPose,applyFamilyPawPose,applyRollPose,applyCuddleSleepPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,animateRoomToy} from './poses3d.js?v=117';
+import {applyFamilyGroomPose,applyFamilyPawPose,applyRollPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,animateRoomToy,applyPlayPose,applyKneadPose} from './poses3d.js?v=117';
 import {roomInteractionPoint} from './room-paths.js?v=94';
 import {roomCatObstacle} from './room-contact.js?v=94';
 import {contactShadow} from './render-quality.js?v=92';
+import {familyGroomGap} from './family3d.js?v=117';
 
 export const DOG_LOOKS={
  meru:{kind:'yorkie',size:.78,c:{tan:'#c99a5e',gold:'#d9ad6e',steel:'#6a737e',nose:'#2b2523',eyes:'#231d1b',bow:'#df6f72'}},
@@ -65,7 +66,7 @@ function yorkie(rig,c){
  SB(head,c.gold,0,.22,0,.07,.065,.07);
  for(const sd of [-1,1]){const b=put(head,dot,M(c.bow,{fur:false,rough:.6}),sd*.06,.28,.01,.06,.036,.03);b.rotation.z=sd*.35;}
  put(head,dot,M(c.bow,{fur:false,rough:.6}),0,.28,.022,.025,.025,.025);
- return{torso,legs,tail,head,ears,face:face(head,hm,c,{eyeX:.1,eyeY:.045,muzzleZ:.32,noseY:-.02}),tailX:-.55,earsDown:false};
+ return{torso,legs,tail,head,headMesh:hm,ears,face:face(head,hm,c,{eyeX:.1,eyeY:.045,muzzleZ:.32,noseY:-.02}),tailX:-.55,earsDown:false};
 }
 function poodle(rig,c){
  const W={wave:.13,freq:30},torso=new T.Group();rig.add(torso);
@@ -78,7 +79,7 @@ function poodle(rig,c){
  if(c.chin)SB(head,c.chin,0,-.15,.2,.075,.055,.075,{wave:.08,freq:12});
  const ears=[-1,1].map(sd=>{const ear=new T.Group();ear.position.set(sd*.24,.02,0);ear.rotation.z=sd*.14;head.add(ear);SB(ear,c.fur,0,-.1,0,.08,.17,.13,{wave:.16,freq:14});return ear;});
  if(c.ribbon){for(const sd of [-1,1]){const b=put(head,dot,M(c.ribbon,{fur:false,rough:.6}),sd*.055,.25,.04,.055,.034,.028);b.rotation.z=sd*.35;}put(head,dot,M(c.ribbon,{fur:false,rough:.6}),0,.25,.05,.023,.023,.023);}
- return{torso,legs,tail,head,ears,face:face(head,hm,c,{eyeX:.1,eyeY:.045,muzzleZ:.32,noseY:-.03}),tailX:-.5,earsDown:true};
+ return{torso,legs,tail,head,headMesh:hm,ears,face:face(head,hm,c,{eyeX:.1,eyeY:.045,muzzleZ:.32,noseY:-.03}),tailX:-.5,earsDown:true};
 }
 // Root (room position, yaw, pop-in scale) > spin (body centre pivot for rolling/tilting) > rig (the dog).
 export function createDog(id){
@@ -94,7 +95,7 @@ export function createDog(id){
 // ---- dog poses ----------------------------------------------------------------------------
 function resetDog(d){d.spin.position.set(0,.42,0);d.spin.rotation.set(0,0,0);d.rig.position.set(0,-.42,0);d.rig.rotation.set(0,0,0);d.torso.rotation.set(0,0,0);d.torso.position.set(0,0,0);d.torso.scale.set(1,1,1);
  d.head.position.copy(d.headBase);d.head.rotation.copy(d.headRot);d.legs.forEach(l=>l.rotation.set(0,0,0));d.tail.rotation.set(d.tailX,0,0);d.ears.forEach((e,i)=>e.rotation.copy(d.earRot[i]));
- d.face.open.visible=true;d.face.closed.visible=false;d.face.tongue.visible=false;if(d.shadow)d.shadow.visible=true;}
+ d.face.open.visible=true;d.face.closed.visible=false;d.face.tongue.visible=false;d.face.tongue.scale.y=.045;if(d.shadow)d.shadow.visible=true;}
 const wag=(d,t,speed=12,amount=.45)=>{d.tail.rotation.z=Math.sin(t*speed)*amount;};
 function lieDown(d,amount=1){d.spin.position.y=.42-.2*amount;d.legs.forEach((l,i)=>{l.rotation.x=(i<2?-1.35:1.25)*amount;});d.head.position.y-=.06*amount;}
 export function applyDogPose(dog,pose,t=0,{gait=0,hop=0,progress=0}={}){
@@ -110,6 +111,9 @@ export function applyDogPose(dog,pose,t=0,{gait=0,hop=0,progress=0}={}){
  else if(pose==='drink'||pose==='sniff'){d.spin.rotation.x=.14;d.head.position.y-=.16;d.head.position.z+=.06;d.head.rotation.x+=.6;d.legs[0].rotation.x=d.legs[1].rotation.x=-.12;
   if(pose==='drink'){d.face.tongue.visible=Math.sin(t*10)>-.2;d.face.open.visible=false;d.face.closed.visible=true;wag(d,t,6,.3);}else{d.head.rotation.y=Math.sin(t*3.2)*.35;wag(d,t,9,.35);}}
  else if(pose==='paw'){const up=Math.max(0,Math.sin(t*6));d.legs[1].rotation.x=-.7-up*.6;d.spin.rotation.x=.06;d.head.rotation.x+=.25;wag(d,t,16,.5);}
+ else if(pose==='boop'){const k=Math.max(0,Math.sin(t*2.4));d.head.position.z+=.03*k;d.head.rotation.x+=.1*k;wag(d,t,14,.5);if(k>.7){d.face.open.visible=false;d.face.closed.visible=true;}}
+ else if(pose==='lick'){d.head.rotation.x+=.08+Math.sin(t*7)*.08;d.head.rotation.z+=Math.sin(t*3.5)*.12;d.head.position.z+=.02;d.face.tongue.visible=true;d.face.tongue.scale.y=.045*(1.2+Math.sin(t*7)*.4);wag(d,t,16,.55);}
+ else if(pose==='tailWag'){wag(d,t,22,.9);d.tail.rotation.x=d.tailX-.15;d.head.rotation.y=Math.sin(t*1.1)>0?.7:-.7;d.spin.position.y+=Math.max(0,Math.sin(t*5))*.02;d.face.tongue.visible=true;}
  else{wag(d,t,8,.3);d.head.rotation.z+=Math.sin(t*1.3)*.05;}
  if(progress<0)d.face.tongue.visible=false;
 }
@@ -122,9 +126,14 @@ export function applyDogPlayCatPose(cat,frame,time=0){
  else if(p==='dog-groom')applyFamilyGroomPose(cat,e,Math.floor(e/2)%2,time);
  else if(p==='dog-punch')applyFamilyPawPose(cat,e,0,true,time);
  else if(p==='dog-roll')applyRollPose(cat,Math.min(1,e/10),time);
- else if(p==='dog-nap')applyCuddleSleepPose(cat,time,frame.side||-1);
+ else if(p==='dog-nap')applyLoafPose(cat,time,true);
  else if(p==='dog-loaf')applyLoafPose(cat,time);
  else if(p==='dog-chase-wait')applyFamilyPawPose(cat,e,0,false,time);
+ else if(p==='dog-boop'){const c=cat.userData.cat,k=Math.max(0,Math.sin(time*2.4));c.head.rotation.x=.12*k;if(k>.7){c.eyes.visible=false;c.closed.visible=true;c.smile.visible=true;}}
+ else if(p==='dog-licked'){applyRoomIdlePose(cat,'happySway',(e%4)/4,time);const c=cat.userData.cat;c.head.rotation.z+=.1;c.eyes.visible=false;c.closed.visible=true;c.smile.visible=true;}
+ else if(p==='dog-tail')applyFamilyPawPose(cat,e,0,false,time);
+ else if(p==='dog-knead')applyKneadPose(cat,time);
+ else if(p==='dog-toy')applyPlayPose(cat,frame.toyKind||'yarn',time);
 }
 
 // ---- behaviour ----------------------------------------------------------------------------
@@ -151,6 +160,9 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
  function placeFor(target,distance,preferYaw,options){return roomInteractionPoint(navigation,pos.toArray(),flat(target),{distance,yaw:preferYaw,...options})||null;}
  const objectRadius=obj=>{const b=new T.Box3().setFromObject(obj);return Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2;};
  function catScale(cat){return cat?.userData.cat?.shape?.scale||.6;}
+ // Nose-tip reach from each body centre: the cat's from its real face length (as in cat–cat play), the dog's from its model.
+ function catReach(cat){try{return familyGroomGap([cat])-.058;}catch(err){return .75*catScale(cat);}}
+ const dogReach=()=>.68*dogSize(),dogTail=()=>.52*dogSize(),dogHalfWidth=()=>.32*dogSize();
  function catPoint(cat){return(cat.userData.logicalPosition||cat.position).toArray();}
  function room(){const p=getPlaces();return{water:!!p.water,rug:!!p.rug,house:!!p.house,tower:!!p.tower,toy:!!(p.toy||p.yarn)};}
 
@@ -159,16 +171,31 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
   const places=getPlaces(),e={...a,stage:'approach',elapsed:0,approachTime:0,dogPose:'stand',dogYaw:null,goal:null,cat:null,catGoal:null,catYaw:0,catPose:null,ignore:[],hop:0};
   const cat=a.catId?getActor(a.catId):null;e.cat=cat;
   if(cat){const P=catPoint(cat),s=catScale(cat),view=camYaw(P),side=[Math.cos(view),-Math.sin(view)];e.P=P;e.s=s;
-   const meet=(D,first=1)=>{for(const sd of [first,-first]){const yawFromDog=Math.atan2(-side[0]*sd,-side[1]*sd),pt=placeFor(P,D,yawFromDog,pathOptions(a.catId));if(pt)return pt;}return placeFor(P,D,0,pathOptions(a.catId));};
-   if(['greet','punch','groom'].includes(a.kind)){const D={greet:.8+.45*s,punch:.92+.45*s,groom:.74+.42*s}[a.kind]-(1-dogSize())*.5;e.goal=meet(D,Math.random()<.5?1:-1);if(!e.goal)return null;e.catGoal=P;e.catYaw=Math.atan2(e.goal[0]-P[0],e.goal[2]-P[2]);e.dogYaw=e.catYaw+Math.PI;
-    e.dogPose={greet:'greet',punch:'bow',groom:'groomed'}[a.kind];e.catPose={greet:'dog-greet',punch:'dog-punch',groom:'dog-groom'}[a.kind];}
-   else if(['roll','nap','bounce'].includes(a.kind)){const gap=a.kind==='bounce'?0:.62+.3*s-(1-dogSize())*.3,sd=Math.random()<.5?1:-1;e.catGoal=P;e.catYaw=view;e.dogYaw=view;e.side=-sd;
-    if(a.kind==='bounce'){e.R=.85+.38*s-(1-dogSize())*.3;e.theta=Math.atan2(pos.x-P[0],pos.z-P[2]);e.goal=[P[0]+Math.sin(e.theta)*e.R,0,P[2]+Math.cos(e.theta)*e.R];e.dogPose='hop';e.catPose='dog-loaf';}
+   // Where the dog stands, best seen first: beside the cat (as seen from the camera), then turned toward the camera,
+   // then in front, and only last behind the cat.
+   const meet=(D,first=1)=>{const opts=pathOptions(a.catId),order=[];for(const k of [0,.45,.9,-.45])for(const sd of [first,-first])order.push(view+sd*(Math.PI/2+k));order.push(view+Math.PI,view);
+    for(const q of order){const pt=[P[0]-Math.sin(q)*D,0,P[2]-Math.cos(q)*D],r=navigation.route(pos.toArray(),pt,opts);if(r?.reachable&&dist(r.goal,pt)<.06)return pt;}return null;};
+   const reach=catReach(cat);
+   if(['greet','punch','groom','boop','lick','tailSwat'].includes(a.kind)){
+    // Face to face (tail to face for tailSwat): nose tips meet with a small margin for the motion.
+    const margin={greet:.1+.04*s,punch:.2+.2*s,groom:.05+.08*s,boop:.015,lick:.03+.05*s,tailSwat:.12+.15*s}[a.kind],D=reach+(a.kind==='tailSwat'?dogTail():dogReach())+margin;
+    e.goal=meet(D,Math.random()<.5?1:-1);if(!e.goal)return null;e.catGoal=P;e.catYaw=Math.atan2(e.goal[0]-P[0],e.goal[2]-P[2]);e.dogYaw=a.kind==='tailSwat'?e.catYaw:e.catYaw+Math.PI;
+    e.dogPose={greet:'greet',punch:'bow',groom:'groomed',boop:'boop',lick:'lick',tailSwat:'tailWag'}[a.kind];e.catPose={greet:'dog-greet',punch:'dog-punch',groom:'dog-groom',boop:'dog-boop',lick:'dog-licked',tailSwat:'dog-tail'}[a.kind];}
+   else if(a.kind==='knead'){// the dog lies with its side to the cat; the cat kneads its flank
+    e.goal=meet(reach+dogHalfWidth()+.02);if(!e.goal)return null;e.catGoal=P;e.catYaw=Math.atan2(e.goal[0]-P[0],e.goal[2]-P[2]);const toCam=camYaw(e.goal);
+    e.dogYaw=[e.catYaw+Math.PI/2,e.catYaw-Math.PI/2].sort((x,y)=>Math.abs(Math.atan2(Math.sin(x-toCam),Math.cos(x-toCam)))-Math.abs(Math.atan2(Math.sin(y-toCam),Math.cos(y-toCam))))[0];e.dogPose='lie';e.catPose='dog-knead';}
+   else if(a.kind==='toyTogether'){// both on opposite sides of the toy, both pawing it
+    const t=places.toy||places.yarn;if(!t)return null;const c=flat(t.model.position),r=objectRadius(t.model),from=Math.atan2(c[0]-P[0],c[2]-P[2]);
+    const cg=roomInteractionPoint(navigation,P,c,{distance:r+.5*s+.16,yaw:from,radius:.46*s+.12,wallRadius:1.03*s+.12});// the cat's own route keeps clear of the toyif(!cg)return null;
+    const away=Math.atan2(c[0]-cg[0],c[2]-cg[2]),dg=placeFor(c,r+.18+.4*dogSize(),away+Math.PI,pathOptions(a.catId,[t.key]));if(!dg)return null;
+    e.toy=t;e.goal=dg;e.catGoal=cg;e.catYaw=away;e.dogYaw=Math.atan2(c[0]-dg[0],c[2]-dg[2]);e.ignore=[t.key];e.dogPose='paw';e.catPose='dog-toy';e.toyKind=t.kind;}
+   else if(['roll','nap','bounce'].includes(a.kind)){const gap=a.kind==='bounce'?0:.38*s+dogHalfWidth()+.08,sd=Math.random()<.5?1:-1;e.catGoal=P;e.catYaw=view;e.dogYaw=view;e.side=-sd;
+    if(a.kind==='bounce'){e.R=reach+.5*dogSize()+.18;e.theta=Math.atan2(pos.x-P[0],pos.z-P[2]);e.goal=[P[0]+Math.sin(e.theta)*e.R,0,P[2]+Math.cos(e.theta)*e.R];e.dogPose='hop';e.catPose='dog-loaf';}
     else{e.goal=placeFor([P[0]+side[0]*gap*sd,0,P[2]+side[1]*gap*sd],.001,view,pathOptions(a.catId))||meet(gap);if(!e.goal)return null;e.dogPose=a.kind==='roll'?'roll':'sleep';e.catPose=a.kind==='roll'?'dog-roll':'dog-nap';}}
    else if(a.kind==='chase'){const c=places.rug||places.home||[0,0,1],b=bounds(),rx=Math.min(1.6,(b.maxX-b.minX)/2-.7),rz=Math.min(1.05,(b.maxZ-b.minZ)/2-.7);
     e.loop=Array.from({length:6},(_,i)=>{const q=i/6*Math.PI*2;return[Math.max(b.minX+.5,Math.min(b.maxX-.5,c[0]+Math.cos(q)*rx)),0,Math.max(b.minZ+.5,Math.min(b.maxZ-.5,c[2]+Math.sin(q)*rz))];});
-    e.leg=0;e.catLeg=3;e.goal=e.loop[0];e.dogPose='run';e.catPose='dog-chase-wait';e.stage='act';}
-   else if(a.kind==='napJoin'){const s2=catScale(cat);e.goal=placeFor(P,.72+.42*s2,camYaw(P)+Math.PI/2,pathOptions(a.catId))||placeFor(P,.95+.42*s2,0,pathOptions(a.catId));if(!e.goal)return null;e.dogYaw=Math.atan2(P[0]-e.goal[0],P[2]-e.goal[2]);e.dogPose='sleep';e.cat=null;}
+    e.trail=reach+.55*dogSize()+.3;e.leg=0;e.catLeg=3;e.goal=e.loop[0];e.dogPose='run';e.catPose='dog-chase-wait';e.stage='act';}
+   else if(a.kind==='napJoin'){const D=.42*s+dogReach()+.06;e.goal=placeFor(P,D,camYaw(P)+Math.PI/2,pathOptions(a.catId))||placeFor(P,D+.2,0,pathOptions(a.catId));if(!e.goal)return null;e.dogYaw=Math.atan2(P[0]-e.goal[0],P[2]-e.goal[2]);e.dogPose='sleep';e.cat=null;}
    return e;}
   const pick=(obj,extra=.42,ignore=[])=>{if(!obj)return null;const c=flat(obj.position),pt=placeFor(c,objectRadius(obj)+extra,Math.atan2(c[0]-pos.x,c[2]-pos.z),pathOptions(null,ignore));if(!pt)return null;e.dogYaw=Math.atan2(c[0]-pt[0],c[2]-pt[2]);return pt;};
   if(a.kind==='water'){e.goal=pick(places.water,.3,['water']);e.dogPose='drink';}
@@ -179,7 +206,7 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
   else{const b=bounds();for(let i=0;i<6&&!e.goal;i++){const q=[b.minX+.6+Math.random()*(b.maxX-b.minX-1.2),0,b.minZ+.6+Math.random()*(b.maxZ-b.minZ-1.2)];const r=navigation.route(pos.toArray(),q,pathOptions());if(r?.reachable)e.goal=r.goal;}e.dogPose='sniff';e.duration=2.5;}
   return e.goal?e:null;
  }
- function catFrame(e,pose,position,extra={}){if(!e.cat)return;const id=e.catId;catFrames.set(id,{dog:true,pose,position:position.slice(),yaw:extra.yaw??e.catYaw,arrivalTarget:position.slice(),arrivalYaw:extra.yaw??e.catYaw,fast:!!extra.fast,elapsed:e.elapsed,side:e.side,progress:Math.min(1,e.elapsed/Math.max(1,e.duration))});}
+ function catFrame(e,pose,position,extra={}){if(!e.cat)return;const id=e.catId;catFrames.set(id,{dog:true,pose,position:position.slice(),yaw:extra.yaw??e.catYaw,arrivalTarget:position.slice(),arrivalYaw:extra.yaw??e.catYaw,fast:!!extra.fast,elapsed:e.elapsed,side:e.side,toyKind:e.toyKind,progress:Math.min(1,e.elapsed/Math.max(1,e.duration))});}
  function catAt(e,goal,tolerance=.14){const c=e.cat;return !!c&&!c.userData.walking&&dist(catPoint(c),goal)<tolerance;}
  function step(e,dt,t){
   if(e.stage==='approach'){
@@ -191,15 +218,25 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
   e.elapsed+=dt;
   if(e.kind==='chase'){const half=e.elapsed<e.duration/2;
    if(half){if(moveTo(e.loop[e.leg],SPEED.run,dt,pathOptions(e.catId))){e.leg=(e.leg+1)%e.loop.length;nav={};}pose='run';
-    const behind=[pos.x-Math.sin(yaw)*.95,0,pos.z-Math.cos(yaw)*.95];catFrame(e,'dog-chase-wait',behind,{fast:true,yaw});}
+    const behind=[pos.x-Math.sin(yaw)*e.trail,0,pos.z-Math.cos(yaw)*e.trail];catFrame(e,'dog-chase-wait',behind,{fast:true,yaw});}
    else{const c=e.cat,cp=catPoint(c),goal=e.loop[e.catLeg];if(dist(cp,goal)<.25)e.catLeg=(e.catLeg+1)%e.loop.length;catFrame(e,'dog-chase-wait',e.loop[e.catLeg],{fast:true,yaw:Math.atan2(goal[0]-cp[0],goal[2]-cp[2])});
-    const cy=c.rotation.y,follow=[cp[0]-Math.sin(cy)*.95,0,cp[2]-Math.cos(cy)*.95];if(dist(pos.toArray(),cp)>1.0)moveTo(follow,SPEED.run*.95,dt,pathOptions(e.catId));pose=dist(pos.toArray(),cp)>1.05?'run':'bow';}
+    const cy=c.rotation.y,follow=[cp[0]-Math.sin(cy)*e.trail,0,cp[2]-Math.cos(cy)*e.trail];if(dist(pos.toArray(),cp)>e.trail+.05)moveTo(follow,SPEED.run*.95,dt,pathOptions(e.catId));pose=dist(pos.toArray(),cp)>e.trail+.1?'run':'bow';}
   }
   else if(e.kind==='bounce'){e.theta+=dt*1.5;const P=e.P,target=[P[0]+Math.sin(e.theta)*e.R,0,P[2]+Math.cos(e.theta)*e.R];moveTo(target,SPEED.trot,dt,pathOptions(e.catId));yaw=turnToward(yaw,e.theta+Math.PI/2,dt*8);pose='hop';hop=reduced?0:Math.abs(Math.sin(t*7))*.2;catFrame(e,'dog-loaf',e.catGoal);}
   else if(e.kind==='punch'){pose=Math.sin(e.elapsed*2.2)>.6?'hop':'bow';hop=pose==='hop'&&!reduced?Math.abs(Math.sin(e.elapsed*8))*.14:0;catFrame(e,e.catPose,e.catGoal);}
   else{pose=e.dogPose;if(e.cat)catFrame(e,e.catPose,e.catGoal);if(e.dogYaw!=null)yaw=turnToward(yaw,e.dogYaw,dt*6);}
-  if(e.kind==='toy'&&e.toy)toyPlay={...e.toy,away:new T.Vector3(e.toy.model.position.x-pos.x,0,e.toy.model.position.z-pos.z).normalize()};
+  if((e.kind==='toy'||e.kind==='toyTogether')&&e.toy)toyPlay={...e.toy,away:new T.Vector3(e.toy.model.position.x-pos.x,0,e.toy.model.position.z-pos.z).normalize()};
   return e.elapsed>=e.duration;
+ }
+ // Safety net: a still pair never shows the dog's head inside the cat's head (posed meshes, not just centres).
+ const STILL=new Set(['greet','groom','punch','boop','lick','knead','roll','nap','toyTogether']),boxA=new T.Box3(),boxB=new T.Box3(),dir=new T.Vector3();
+ function separateHeads(){
+  const e=exec,cat=e?.cat;if(!model||!cat||e.stage!=='act'||!STILL.has(e.kind))return;
+  const head=cat.userData.cat?.head?.children?.[0],dogHead=model.userData.dog.headMesh;if(!head||!dogHead)return;
+  model.position.copy(pos);model.updateMatrixWorld(true);cat.updateMatrixWorld(true);boxA.setFromObject(head).expandByScalar(-.01);boxB.setFromObject(dogHead).expandByScalar(-.01);if(!boxA.intersectsBox(boxB))return;
+  dir.set(pos.x-cat.position.x,0,pos.z-cat.position.z);if(dir.lengthSq()<1e-6)dir.set(Math.sin(yaw),0,Math.cos(yaw)).negate();dir.normalize();
+  const x=Math.min(boxA.max.x,boxB.max.x)-Math.max(boxA.min.x,boxB.min.x),z=Math.min(boxA.max.z,boxB.max.z)-Math.max(boxA.min.z,boxB.min.z),need=Math.min(Math.abs(dir.x)>.01?(x+.02)/Math.abs(dir.x):Infinity,Math.abs(dir.z)>.01?(z+.02)/Math.abs(dir.z):Infinity);
+  pos.addScaledVector(dir,Math.min(need,.03));model.position.copy(pos);
  }
  function finishActivity(){if(exec?.kind==='water'&&exec.stage==='act')api.dogDrinkWater?.(api.DOG_WATER_SIP??.08);exec=null;catFrames.clear();toyPlay=null;api.dogVisitActivityDone?.();rest=.5+Math.random()*.8;}
  return{
@@ -221,7 +258,7 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
    model.position.copy(pos);model.rotation.set(0,yaw,0);model.scale.setScalar(scale);
    applyDogPose(model,pose,reduced?0:t,{gait,hop});
   },
-  afterCats(t){if(toyPlay?.model)animateRoomToy(toyPlay.model,toyPlay.kind,t,!reduced,toyPlay.away);},
+  afterCats(t){if(toyPlay?.model)animateRoomToy(toyPlay.model,toyPlay.kind,t,!reduced,toyPlay.away);separateHeads();},
   catFrame(id){return api.dogVisitHoldsCat?.(id)?catFrames.get(id)||null:null;},
   poseCat:applyDogPlayCatPose,
   obstacleFor(cat){if(!model||!pos||api.dogVisitHoldsCat?.(cat.userData.familyId))return[];const r=.42*dogSize();return[{key:'dog',minX:pos.x-r,maxX:pos.x+r,minZ:pos.z-r,maxZ:pos.z+r,fixed:false}];},
