@@ -18,9 +18,11 @@ function initDrinkingState(){
   if(!automaticDrinkDue.has(id))scheduleAutomaticDrink(id,data,Date.now(),true);
  }
 }
-function waterBowlOccupied(){return drinkingCats().some(({data})=>!!data.drinking);}
+function waterBowlOccupied(){return drinkingCats().some(({data})=>!!data.drinking)||(typeof dogVisitDrinking==='function'&&dogVisitDrinking());}
+// v123: a visiting dog's sip from the cats' bowl lowers the water like a small drink.
+function dogDrinkWater(amount){if(!state.waterBowl)initWaterBowlState();const left=Math.max(0,waterFillRatio()-Math.max(0,amount||0));state.waterBowl.amount=left<.001?0:left;return state.waterBowl.amount;}
 function canDrinkAutomatically(data,now=Date.now()){
- return !data.sleeping&&!data.afterMealGroom&&!data.litterVisit&&!data.meal&&!data.drinking&&!data.bath?.active&&!(data!==state&&['groom','roll'].includes(data.roomLocation?.kind))&&(!Number.isFinite(data.lastDrink)||now-data.lastDrink>=WATER_COOLDOWN);
+ return !(typeof dogVisitDrinking==='function'&&dogVisitDrinking())&&!data.sleeping&&!data.afterMealGroom&&!data.litterVisit&&!data.meal&&!data.drinking&&!data.bath?.active&&!(data!==state&&['groom','roll'].includes(data.roomLocation?.kind))&&(!Number.isFinite(data.lastDrink)||now-data.lastDrink>=WATER_COOLDOWN);
 }
 function beginDrinking(data,id,manual){
  const now=Date.now();data.familyRest=null;data.lastDrink=now;data.drinking={started:now,duration:WATER_DURATION,manual,phase:'approach'};scheduleAutomaticDrink(id,data,now);

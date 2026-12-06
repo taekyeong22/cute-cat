@@ -24,6 +24,7 @@
 | 입양·고양이 선택·함께 자기 | `family.js` | `family3d.js`, `family.css` |
 | 자율 행동·행동 사이 대기 | `room-life.js`, `room-play.js` | 공동 행동은 `family.js`와 `family3d.js`의 도착 대기 `pairApproach()`(고정 도착점과 고양이별 통로 여유 전달, 실제 이동은 `renderActor()`); 비선택 고양이는 `room-life.js`의 `tickOtherCatLife()` |
 | 두 마리 놀이·서로 공놀이·함께 뒹굴기 | `family.js`, `family3d.js` | `poses3d.js`, `scene3d.js` |
+| 강아지 손님(머루·쭈쭈·콩) | `dog-visit.js`(일정·저장·붙잡은 고양이·활동 선택·문구·카드) | `dogs3d.js`(모델·자세·이동·고양이 놀이 프레임), `scene3d.js`의 `updateCat()`/`renderActor()`/`otherRoomCatObstacles()`, 물은 `water.js`의 `dogDrinkWater()` |
 | 물건 뒤 숨기·지나가면 놀래키기 | `room-hiding.js`, `family3d.js` | 목욕 도망은 `room-antics3d.js`; 실제 물건 수집은 `scene3d.js`의 `roomHidingContext()` |
 | 낚싯대·벌레·소품 장난 | `room-play.js`, `room-antics3d.js` | 벌레 접근은 `room-paths.js`의 `roomInteractionPoint()`와 `family3d.js`의 `bugCompanionFrame()`; 실제 사거리·앞발 길이 제한은 `poses3d.js`의 `bugWithinReach()`/`applyBugHuntPose()` |
 | 소품 정리 중 행동 유지 | `room-play.js`의 `restoreRoomObject()` | `room-antics3d.js`의 복원·운반, `family.js`의 진행 시계 |
@@ -72,6 +73,7 @@
 | 개인/공용 필드 | `family.js`의 `FAMILY_PERSONAL`, `FAMILY_LOOK`가 분리 기준이다. 코인·방 배치는 공용이다. |
 | 현재 행동 | 개인 `roomMotion`, `roomIdle`, `roomNextActivity`와 활성 별칭 `roomMovement`, `catIdle`, `nextRoomActivity`를 함께 다룬다. 한쪽만 바꾸면 탭 전환·다른 고양이 동작에 영향을 줄 수 있다. |
 | 공동 행동 | `familyPair`, `catAntic`, `wandPlay`의 소유자 ID와 차단 조건을 확인한다. |
+| 강아지 손님 | `dog-visit.js`가 고양이 한 마리를 붙잡으면(`dogVisitHoldsCat()`) 그 고양이의 자율 행동과 두 마리 공동 행동이 멈추고, `dogs3d.js`의 `catFrame()`이 `{dog:true,...}` 놀이 프레임으로 고양이를 움직인다. 욕구·돌보기가 시작되면 `tickDogVisit()`이 놓아준다. |
 | 3D 프레임 | `scene3d.js`가 배우·시설과 렌더 루프를 소유한다. 행동 프레임은 `room-antics3d.js`/`family3d.js`, 자세는 `poses3d.js`가 담당한다. |
 | 행동 진행 | `room-antics3d.js`의 `plan()`에서 `advanceRoomPlay()`와 `advanceFamilyPair()`를 호출한다. 자율 행동 선택은 `room-life.js`의 타이머가 담당한다. |
 | 저장 | `game.js`의 `save()`는 가족 상태를 캡처하고 `version: 1`로 직렬화한다. 일시적 그래픽 객체를 저장 상태에 넣지 않는다. |

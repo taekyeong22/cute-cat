@@ -1,0 +1,228 @@
+// v123: visiting dogs (머루·쭈쭈·콩). Soft rounded toy-figure models (approved v5 design),
+// their walking/hopping/lying poses, and the play frames that bring a held cat to the dog.
+// The visit schedule, the held cat and the activity choice come from dog-visit.js.
+import {T} from './models3d.js?v=117';
+import {applyFamilyGroomPose,applyFamilyPawPose,applyRollPose,applyCuddleSleepPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,animateRoomToy} from './poses3d.js?v=117';
+import {roomInteractionPoint} from './room-paths.js?v=94';
+import {roomCatObstacle} from './room-contact.js?v=94';
+import {contactShadow} from './render-quality.js?v=92';
+
+export const DOG_LOOKS={
+ meru:{kind:'yorkie',c:{tan:'#c99a5e',gold:'#d9ad6e',steel:'#6a737e',nose:'#2b2523',eyes:'#231d1b',bow:'#df6f72'}},
+ jjujju:{kind:'poodle',c:{fur:'#f4f0e8',muzzle:'#f7f4ee',nose:'#2b2523',eyes:'#231d1b',chin:null,ribbon:'#f0a3b1'}},
+ kong:{kind:'poodle',c:{fur:'#b97a4c',muzzle:'#bd7f51',nose:'#33241f',eyes:'#231d1b',chin:'#eadbc6',ribbon:null}},
+};
+
+// ---- model ----------------------------------------------------------------------------------
+let furTex=null;
+function furTexture(){if(furTex)return furTex;if(typeof document==='undefined')return null;const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');if(!x)return null;x.fillStyle='#fff';x.fillRect(0,0,256,256);
+ let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+ for(let i=0;i<1700;i++){const px=r()*256,py=r()*256,l=6+r()*12,dark=r()<.6;x.strokeStyle=dark?`rgba(70,50,30,${.05+r()*.06})`:`rgba(255,255,255,${.25+r()*.3})`;x.lineWidth=1+r()*1.2;x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+(r()-.5)*3,py+l/2,px+(r()-.5)*2,py+l);x.stroke();}
+ furTex=new T.CanvasTexture(cv);furTex.wrapS=furTex.wrapT=T.RepeatWrapping;furTex.repeat.set(4,2);furTex.colorSpace=T.SRGBColorSpace;return furTex;}
+const mats=new Map(),geos=new Map();
+function M(color,{fur=true,rough=.9}={}){const k=color+fur+rough;if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color,roughness:rough,map:fur?furTexture():null}));return mats.get(k);}
+function put(p,geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;p.add(m);return m;}
+// Soft round blob: a sphere pushed slightly toward a cube; wave>0 adds round scallops (poodle curls) on every outline.
+function softBox(e=.88,wave=0,freq=70){const k=`${e},${wave},${freq}`;if(geos.has(k))return geos.get(k);
+ const g=new T.SphereGeometry(1,72,48),p=g.attributes.position,v=new T.Vector3(),sp=c=>Math.sign(c)*Math.abs(c)**e;
+ const pts=[],ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<freq;i++){const y=1-2*(i+.5)/freq,r=Math.sqrt(1-y*y);pts.push(new T.Vector3(Math.cos(i*ga)*r,y,Math.sin(i*ga)*r));}
+ const rad=Math.sqrt(4*Math.PI/freq)*.62;
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);let w=1;
+  if(wave){let best=0;for(const q of pts){const a=Math.acos(Math.min(1,v.dot(q)));if(a<rad){const d=Math.sqrt(1-(a/rad)**2);if(d>best)best=d;}}w=1+wave*(best-.6);}
+  p.setXYZ(i,sp(v.x)*w,sp(v.y)*w,sp(v.z)*w);}
+ g.computeVertexNormals();g.userData.shared=true;geos.set(k,g);return g;}
+const SB=(p,c,x,y,z,sx,sy,sz,o={})=>put(p,softBox(o.e??.88,o.wave||0,o.freq||70),M(c,o),x,y,z,sx,sy,sz);
+const dot=new T.SphereGeometry(1,16,12),cone=new T.ConeGeometry(1,1,16),lid=new T.TorusGeometry(1,.22,6,14,Math.PI);
+const HIP=.3;
+// A leg hangs from its hip pivot, so rotating the pivot swings the whole leg and foot.
+function leg(rig,c,x,z,h,r,foot){const hip=new T.Group();hip.position.set(x,HIP,z);rig.add(hip);put(hip,new T.CapsuleGeometry(r,h-2*r,6,14),M(c),0,h/2-HIP,0);foot(hip,HIP);return hip;}
+function onFace(headMesh,x,y){const probe=new T.Mesh(headMesh.geometry);headMesh.updateMatrix();probe.matrixAutoUpdate=false;probe.matrix.copy(headMesh.matrix);probe.matrixWorld.copy(headMesh.matrix);
+ const h=new T.Raycaster(new T.Vector3(x,y,3),new T.Vector3(0,0,-1)).intersectObject(probe,false)[0];return h?h.point.z:.2;}
+function face(head,headMesh,c,{eyeX,eyeY,muzzleZ,noseY}){
+ const open=new T.Group(),closed=new T.Group();head.add(open,closed);closed.visible=false;
+ for(const sd of [-1,1]){const z=onFace(headMesh,sd*eyeX,eyeY);put(open,dot,M(c.eyes,{fur:false,rough:.35}),sd*eyeX,eyeY,z-.004,.03,.034,.016);
+  put(open,dot,M('#ffffff',{fur:false,rough:.3}),sd*eyeX-.008,eyeY+.01,z+.008,.008,.008,.004);
+  const l=put(closed,lid,M(c.eyes,{fur:false,rough:.5}),sd*eyeX,eyeY-.012,z+.004,.026,.026,.02);l.castShadow=false;}
+ put(head,dot,M(c.nose,{fur:false,rough:.4}),0,noseY,muzzleZ+.002,.04,.03,.028);
+ put(head,dot,M('#ffffff',{fur:false,rough:.3}),-.012,noseY+.012,muzzleZ+.026,.01,.006,.004);
+ const tongue=put(head,dot,M('#ee8f90',{fur:false,rough:.5}),0,noseY-.085,muzzleZ-.03,.035,.045,.015);tongue.visible=false;
+ return{open,closed,tongue};
+}
+function yorkie(rig,c){
+ const torso=new T.Group();rig.add(torso);
+ SB(torso,c.steel,0,.47,-.04,.28,.23,.36);
+ SB(torso,c.steel,0,.38,-.06,.3,.18,.33);                       // silky coat hanging lower
+ SB(torso,c.tan,0,.44,.22,.24,.24,.18);                         // tan chest
+ const legs=[[-.15,.22],[.15,.22],[-.15,-.24],[.15,-.24]].map(([x,z])=>leg(rig,c.tan,x,z,.28,.088,(hip,y)=>SB(hip,c.tan,0,.05-y,.02,.1,.06,.11)));
+ const tail=new T.Group();tail.position.set(0,.62,-.36);tail.rotation.x=-.55;torso.add(tail);SB(tail,c.steel,0,.07,0,.06,.1,.06);
+ const head=new T.Group();head.position.set(0,.82,.33);head.rotation.z=-.06;rig.add(head);
+ const hm=SB(head,c.gold,0,0,0,.25,.23,.23);
+ SB(head,c.tan,0,-.11,.05,.21,.1,.18);
+ SB(head,c.gold,0,-.06,.22,.115,.09,.1);
+ SB(head,c.tan,0,-.12,.2,.09,.05,.09);
+ const ears=[-1,1].map(sd=>{const ear=new T.Group();ear.position.set(sd*.14,.17,-.01);ear.rotation.set(-.08,0,-sd*.3);head.add(ear);
+  put(ear,cone,M(c.tan),0,.09,0,.075,.18,.035);put(ear,cone,M('#e3a596',{fur:false}),0,.075,.022,.045,.12,.012);return ear;});
+ SB(head,c.gold,0,.22,0,.07,.065,.07);
+ for(const sd of [-1,1]){const b=put(head,dot,M(c.bow,{fur:false,rough:.6}),sd*.06,.28,.01,.06,.036,.03);b.rotation.z=sd*.35;}
+ put(head,dot,M(c.bow,{fur:false,rough:.6}),0,.28,.022,.025,.025,.025);
+ return{torso,legs,tail,head,ears,face:face(head,hm,c,{eyeX:.1,eyeY:.045,muzzleZ:.32,noseY:-.02}),tailX:-.55,earsDown:false};
+}
+function poodle(rig,c){
+ const W={wave:.13,freq:30},torso=new T.Group();rig.add(torso);
+ SB(torso,c.fur,0,.46,-.03,.29,.25,.36,W);
+ const legs=[[-.15,.22],[.15,.22],[-.15,-.24],[.15,-.24]].map(([x,z])=>leg(rig,c.fur,x,z,.28,.09,(hip,y)=>SB(hip,c.fur,0,.07-y,.01,.11,.085,.115,{wave:.16,freq:10})));
+ const tail=new T.Group();tail.position.set(0,.64,-.36);tail.rotation.x=-.5;torso.add(tail);SB(tail,c.fur,0,.06,0,.04,.07,.04);SB(tail,c.fur,0,.15,0,.09,.09,.09,{wave:.16,freq:10});
+ const head=new T.Group();head.position.set(0,.84,.33);head.rotation.z=c.chin?.07:-.07;rig.add(head);
+ const hm=SB(head,c.fur,0,0,0,.25,.24,.23,W);
+ SB(head,c.muzzle,0,-.07,.22,.12,.095,.1,{wave:.1,freq:14});
+ if(c.chin)SB(head,c.chin,0,-.15,.2,.075,.055,.075,{wave:.08,freq:12});
+ const ears=[-1,1].map(sd=>{const ear=new T.Group();ear.position.set(sd*.24,.02,0);ear.rotation.z=sd*.14;head.add(ear);SB(ear,c.fur,0,-.1,0,.08,.17,.13,{wave:.16,freq:14});return ear;});
+ if(c.ribbon){for(const sd of [-1,1]){const b=put(head,dot,M(c.ribbon,{fur:false,rough:.6}),sd*.055,.25,.04,.055,.034,.028);b.rotation.z=sd*.35;}put(head,dot,M(c.ribbon,{fur:false,rough:.6}),0,.25,.05,.023,.023,.023);}
+ return{torso,legs,tail,head,ears,face:face(head,hm,c,{eyeX:.1,eyeY:.045,muzzleZ:.32,noseY:-.03}),tailX:-.5,earsDown:true};
+}
+// Root (room position, yaw, pop-in scale) > spin (body centre pivot for rolling/tilting) > rig (the dog).
+export function createDog(id){
+ const look=DOG_LOOKS[id]||DOG_LOOKS.meru,g=new T.Group(),spin=new T.Group(),rig=new T.Group();spin.position.y=.42;rig.position.y=-.42;g.add(spin);spin.add(rig);
+ const parts=look.kind==='yorkie'?yorkie(rig,look.c):poodle(rig,look.c);
+ const shadow=contactShadow(g,.42,.55,.2);
+ g.userData.dog={id,spin,rig,shadow,...parts,headBase:parts.head.position.clone(),headRot:parts.head.rotation.clone(),earRot:parts.ears.map(e=>e.rotation.clone())};
+ return g;
+}
+
+// ---- dog poses ----------------------------------------------------------------------------
+function resetDog(d){d.spin.position.set(0,.42,0);d.spin.rotation.set(0,0,0);d.rig.position.set(0,-.42,0);d.rig.rotation.set(0,0,0);d.torso.rotation.set(0,0,0);d.torso.position.set(0,0,0);d.torso.scale.set(1,1,1);
+ d.head.position.copy(d.headBase);d.head.rotation.copy(d.headRot);d.legs.forEach(l=>l.rotation.set(0,0,0));d.tail.rotation.set(d.tailX,0,0);d.ears.forEach((e,i)=>e.rotation.copy(d.earRot[i]));
+ d.face.open.visible=true;d.face.closed.visible=false;d.face.tongue.visible=false;if(d.shadow)d.shadow.visible=true;}
+const wag=(d,t,speed=12,amount=.45)=>{d.tail.rotation.z=Math.sin(t*speed)*amount;};
+function lieDown(d,amount=1){d.spin.position.y=.42-.2*amount;d.legs.forEach((l,i)=>{l.rotation.x=(i<2?-1.35:1.25)*amount;});d.head.position.y-=.06*amount;}
+export function applyDogPose(dog,pose,t=0,{gait=0,hop=0,progress=0}={}){
+ const d=dog.userData.dog;resetDog(d);
+ if(pose==='walk'||pose==='run'){const amp=pose==='run'?.85:.5,s=Math.sin(gait);d.legs[0].rotation.x=d.legs[3].rotation.x=s*amp;d.legs[1].rotation.x=d.legs[2].rotation.x=-s*amp;d.spin.position.y+=Math.abs(Math.cos(gait))*(pose==='run'?.05:.025);d.head.rotation.x+=Math.sin(gait*2)*.04;wag(d,t,pose==='run'?16:10,.35);if(d.earsDown)d.ears.forEach((e,i)=>{e.rotation.x+=Math.sin(gait)*.25;});}
+ else if(pose==='hop'){d.spin.position.y+=hop;const tuck=Math.min(1,hop*6);d.legs.forEach((l,i)=>{l.rotation.x=(i<2?-.55:.55)*tuck;});wag(d,t,18,.55);d.head.rotation.x-=.12*tuck;if(d.earsDown)d.ears.forEach((e,i)=>{e.rotation.z+=(i?1:-1)*.35*tuck;});d.face.tongue.visible=true;}
+ else if(pose==='greet'){d.spin.position.y+=Math.max(0,Math.sin(t*6))*.05;d.legs[0].rotation.x=d.legs[1].rotation.x=-Math.max(0,Math.sin(t*6))*.3;wag(d,t,20,.6);d.face.tongue.visible=true;d.head.rotation.z+=Math.sin(t*2)*.08;}
+ else if(pose==='bow'){d.spin.rotation.x=.3;d.spin.position.y-=.06;d.legs[0].rotation.x=d.legs[1].rotation.x=-.95;d.legs[2].rotation.x=d.legs[3].rotation.x=-.25;d.head.rotation.x-=.3;wag(d,t,18,.6);d.face.tongue.visible=true;}
+ else if(pose==='lie'){lieDown(d);wag(d,t,6,.3);}
+ else if(pose==='groomed'){lieDown(d);d.head.rotation.x+=.12;d.head.rotation.z+=.12;wag(d,t,4,.25);d.face.open.visible=false;d.face.closed.visible=true;}
+ else if(pose==='sleep'){lieDown(d);d.head.position.y-=.07;d.head.position.z+=.04;d.head.rotation.x+=.28;d.torso.scale.y=1+Math.sin(t*1.8)*.025;d.face.open.visible=false;d.face.closed.visible=true;d.tail.rotation.x=d.tailX+.9;}
+ else if(pose==='roll'){const a=Math.PI*.82+Math.sin(t*4)*.32;d.spin.rotation.z=a;d.spin.position.y=.3;d.legs.forEach((l,i)=>{l.rotation.x=Math.sin(t*9+i*1.7)*.45;});d.head.rotation.x-=.2;d.face.open.visible=false;d.face.closed.visible=true;d.face.tongue.visible=true;wag(d,t,14,.5);}
+ else if(pose==='drink'||pose==='sniff'){d.spin.rotation.x=.14;d.head.position.y-=.16;d.head.position.z+=.06;d.head.rotation.x+=.6;d.legs[0].rotation.x=d.legs[1].rotation.x=-.12;
+  if(pose==='drink'){d.face.tongue.visible=Math.sin(t*10)>-.2;d.face.open.visible=false;d.face.closed.visible=true;wag(d,t,6,.3);}else{d.head.rotation.y=Math.sin(t*3.2)*.35;wag(d,t,9,.35);}}
+ else if(pose==='paw'){const up=Math.max(0,Math.sin(t*6));d.legs[1].rotation.x=-.7-up*.6;d.spin.rotation.x=.06;d.head.rotation.x+=.25;wag(d,t,16,.5);}
+ else{wag(d,t,8,.3);d.head.rotation.z+=Math.sin(t*1.3)*.05;}
+ if(progress<0)d.face.tongue.visible=false;
+}
+
+// ---- cat poses while playing with a dog (the scene already reset the cat) ------------------
+export function applyDogPlayCatPose(cat,frame,time=0){
+ const p=frame.pose,e=frame.elapsed||0;
+ if(p==='run'){if(!frame.paused)applyRoomRunPose(cat,time,!!frame.fast);return;}
+ if(p==='dog-greet')applyRoomIdlePose(cat,'happySway',Math.min(1,e/6),time);
+ else if(p==='dog-groom')applyFamilyGroomPose(cat,e,Math.floor(e/2)%2,time);
+ else if(p==='dog-punch')applyFamilyPawPose(cat,e,0,true,time);
+ else if(p==='dog-roll')applyRollPose(cat,Math.min(1,e/10),time);
+ else if(p==='dog-nap')applyCuddleSleepPose(cat,time,frame.side||-1);
+ else if(p==='dog-loaf')applyLoafPose(cat,time);
+ else if(p==='dog-chase-wait')applyFamilyPawPose(cat,e,0,false,time);
+}
+
+// ---- behaviour ----------------------------------------------------------------------------
+const turnToward=(from,to,max)=>{const d=Math.atan2(Math.sin(to-from),Math.cos(to-from));return from+Math.max(-max,Math.min(max,d));};
+const flat=v=>Array.isArray(v)?[v[0],0,v[2]]:[v.x,0,v.z];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+const easeBack=x=>{const c=1.7;x=Math.max(0,Math.min(1,x));return 1+(c+1)*(x-1)**3+c*(x-1)**2;};
+const SPEED={walk:1.25,trot:2.0,run:2.9};
+
+export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds,getPlaces,getCamera,reduced=false,api=globalThis}){
+ let model=null,pos=null,yaw=0,nav={},gait=0,pose='stand',hop=0,popIn=0,popOut=-1,exec=null,rest=0,leaving=false,catFrames=new Map(),toyPlay=null,lastProgress=0;
+ const camYaw=p=>{const c=getCamera?.();return c?Math.atan2(c.position.x-p[0],c.position.z-p[2]):.63;};
+ const bounds=()=>getBounds();
+ const entry=()=>{const b=bounds();return[Math.max(b.minX+.6,Math.min(b.maxX-.6,-.8)),0,b.maxZ-.35];};
+ const pathOptions=(ignoreCat=null,ignore=[])=>({radius:.3,wallRadius:.42,ignore,extra:getCatIds().filter(id=>id!==ignoreCat).map(getActor).filter(c=>c&&!(api.dogVisitHoldsCat?.(c.userData.familyId))).map(c=>roomCatObstacle(c,.02))});
+ function remove(){if(model){scene.remove(model);model=null;}exec=null;catFrames.clear();toyPlay=null;}
+ function spawn(id){remove();model=createDog(id);model.userData.dogId=id;pos=new T.Vector3(...entry());yaw=Math.PI;model.position.copy(pos);model.scale.setScalar(.001);scene.add(model);popIn=0;popOut=-1;leaving=false;nav={};rest=.4;}
+ // walk toward a point; returns true on arrival
+ function moveTo(target,speed,dt,options){const from=pos.toArray();if(dist(from,target)<.04){gait=0;return true;}
+  const step=navigation.follow(from,target,speed*dt,options,nav);const next=step.position,moved=dist(from,next);
+  pos.set(next[0],0,next[2]);if(moved>1e-4){yaw=turnToward(yaw,Math.atan2(next[0]-from[0],next[2]-from[2]),dt*9);gait+=moved*(speed>2.3?7.5:9);}
+  nav.still=moved<speed*dt*.15?(nav.still||0)+dt:0;
+  return !!step.arrived||dist(next,target)<.05||nav.still>1.0||step.reachable===false&&moved<1e-4;}
+ function placeFor(target,distance,preferYaw,options){return roomInteractionPoint(navigation,pos.toArray(),flat(target),{distance,yaw:preferYaw,...options})||null;}
+ const objectRadius=obj=>{const b=new T.Box3().setFromObject(obj);return Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2;};
+ function catScale(cat){return cat?.userData.cat?.shape?.scale||.6;}
+ function catPoint(cat){return(cat.userData.logicalPosition||cat.position).toArray();}
+ function room(){const p=getPlaces();return{water:!!p.water,rug:!!p.rug,house:!!p.house,tower:!!p.tower,toy:!!(p.toy||p.yarn)};}
+
+ // Build what the dog (and its held cat) will do for one activity.
+ function plan(a){
+  const places=getPlaces(),e={...a,stage:'approach',elapsed:0,approachTime:0,dogPose:'stand',dogYaw:null,goal:null,cat:null,catGoal:null,catYaw:0,catPose:null,ignore:[],hop:0};
+  const cat=a.catId?getActor(a.catId):null;e.cat=cat;
+  if(cat){const P=catPoint(cat),s=catScale(cat),view=camYaw(P),side=[Math.cos(view),-Math.sin(view)];e.P=P;e.s=s;
+   const meet=(D,first=1)=>{for(const sd of [first,-first]){const yawFromDog=Math.atan2(-side[0]*sd,-side[1]*sd),pt=placeFor(P,D,yawFromDog,pathOptions(a.catId));if(pt)return pt;}return placeFor(P,D,0,pathOptions(a.catId));};
+   if(['greet','punch','groom'].includes(a.kind)){const D={greet:.8+.45*s,punch:.92+.45*s,groom:.74+.42*s}[a.kind];e.goal=meet(D,Math.random()<.5?1:-1);if(!e.goal)return null;e.catGoal=P;e.catYaw=Math.atan2(e.goal[0]-P[0],e.goal[2]-P[2]);e.dogYaw=e.catYaw+Math.PI;
+    e.dogPose={greet:'greet',punch:'bow',groom:'groomed'}[a.kind];e.catPose={greet:'dog-greet',punch:'dog-punch',groom:'dog-groom'}[a.kind];}
+   else if(['roll','nap','bounce'].includes(a.kind)){const gap=a.kind==='bounce'?0:.62+.3*s,sd=Math.random()<.5?1:-1;e.catGoal=P;e.catYaw=view;e.dogYaw=view;e.side=-sd;
+    if(a.kind==='bounce'){e.R=.85+.38*s;e.theta=Math.atan2(pos.x-P[0],pos.z-P[2]);e.goal=[P[0]+Math.sin(e.theta)*e.R,0,P[2]+Math.cos(e.theta)*e.R];e.dogPose='hop';e.catPose='dog-loaf';}
+    else{e.goal=placeFor([P[0]+side[0]*gap*sd,0,P[2]+side[1]*gap*sd],.001,view,pathOptions(a.catId))||meet(gap);if(!e.goal)return null;e.dogPose=a.kind==='roll'?'roll':'sleep';e.catPose=a.kind==='roll'?'dog-roll':'dog-nap';}}
+   else if(a.kind==='chase'){const c=places.rug||places.home||[0,0,1],b=bounds(),rx=Math.min(1.6,(b.maxX-b.minX)/2-.7),rz=Math.min(1.05,(b.maxZ-b.minZ)/2-.7);
+    e.loop=Array.from({length:6},(_,i)=>{const q=i/6*Math.PI*2;return[Math.max(b.minX+.5,Math.min(b.maxX-.5,c[0]+Math.cos(q)*rx)),0,Math.max(b.minZ+.5,Math.min(b.maxZ-.5,c[2]+Math.sin(q)*rz))];});
+    e.leg=0;e.catLeg=3;e.goal=e.loop[0];e.dogPose='run';e.catPose='dog-chase-wait';e.stage='act';}
+   else if(a.kind==='napJoin'){const s2=catScale(cat);e.goal=placeFor(P,.72+.42*s2,camYaw(P)+Math.PI/2,pathOptions(a.catId))||placeFor(P,.95+.42*s2,0,pathOptions(a.catId));if(!e.goal)return null;e.dogYaw=Math.atan2(P[0]-e.goal[0],P[2]-e.goal[2]);e.dogPose='sleep';e.cat=null;}
+   return e;}
+  const pick=(obj,extra=.42,ignore=[])=>{if(!obj)return null;const c=flat(obj.position),pt=placeFor(c,objectRadius(obj)+extra,Math.atan2(c[0]-pos.x,c[2]-pos.z),pathOptions(null,ignore));if(!pt)return null;e.dogYaw=Math.atan2(c[0]-pt[0],c[2]-pt[2]);return pt;};
+  if(a.kind==='water'){e.goal=pick(places.water,.3,['water']);e.dogPose='drink';}
+  else if(a.kind==='sniffHouse'){e.goal=pick(places.house,.3);e.dogPose='sniff';}
+  else if(a.kind==='sniffTower'){e.goal=pick(places.tower,.3);e.dogPose='sniff';}
+  else if(a.kind==='toy'){const t=places.toy||places.yarn;e.toy=t;e.goal=t?pick(t.model,.28,[t.key].filter(Boolean)):null;e.dogPose='paw';}
+  else if(a.kind==='rugRoll'){const r=places.rug||places.home;e.goal=placeFor(r,.001,0,pathOptions())||flat(r);e.dogYaw=camYaw(e.goal);e.dogPose='roll';}
+  else{const b=bounds();for(let i=0;i<6&&!e.goal;i++){const q=[b.minX+.6+Math.random()*(b.maxX-b.minX-1.2),0,b.minZ+.6+Math.random()*(b.maxZ-b.minZ-1.2)];const r=navigation.route(pos.toArray(),q,pathOptions());if(r?.reachable)e.goal=r.goal;}e.dogPose='sniff';e.duration=2.5;}
+  return e.goal?e:null;
+ }
+ function catFrame(e,pose,position,extra={}){if(!e.cat)return;const id=e.catId;catFrames.set(id,{dog:true,pose,position:position.slice(),yaw:extra.yaw??e.catYaw,arrivalTarget:position.slice(),arrivalYaw:extra.yaw??e.catYaw,fast:!!extra.fast,elapsed:e.elapsed,side:e.side,progress:Math.min(1,e.elapsed/Math.max(1,e.duration))});}
+ function catAt(e,goal,tolerance=.14){const c=e.cat;return !!c&&!c.userData.walking&&dist(catPoint(c),goal)<tolerance;}
+ function step(e,dt,t){
+  if(e.stage==='approach'){
+   e.approachTime+=dt;const arrived=moveTo(e.goal,e.kind==='bounce'?SPEED.trot:SPEED.trot,dt,pathOptions(e.catId,e.ignore));
+   pose=arrived?'stand':'walk';if(e.cat)catFrame(e,'dog-sit',e.catGoal);
+   if(arrived){if(e.dogYaw!=null)yaw=turnToward(yaw,e.dogYaw,dt*6);if((e.dogYaw==null||Math.abs(Math.atan2(Math.sin(e.dogYaw-yaw),Math.cos(e.dogYaw-yaw)))<.08)&&(!e.cat||catAt(e,e.catGoal,.2)))e.stage='act';}
+   if(e.approachTime>12)return true;return false;
+  }
+  e.elapsed+=dt;
+  if(e.kind==='chase'){const half=e.elapsed<e.duration/2;
+   if(half){if(moveTo(e.loop[e.leg],SPEED.run,dt,pathOptions(e.catId))){e.leg=(e.leg+1)%e.loop.length;nav={};}pose='run';
+    const behind=[pos.x-Math.sin(yaw)*.95,0,pos.z-Math.cos(yaw)*.95];catFrame(e,'dog-chase-wait',behind,{fast:true,yaw});}
+   else{const c=e.cat,cp=catPoint(c),goal=e.loop[e.catLeg];if(dist(cp,goal)<.25)e.catLeg=(e.catLeg+1)%e.loop.length;catFrame(e,'dog-chase-wait',e.loop[e.catLeg],{fast:true,yaw:Math.atan2(goal[0]-cp[0],goal[2]-cp[2])});
+    const cy=c.rotation.y,follow=[cp[0]-Math.sin(cy)*.95,0,cp[2]-Math.cos(cy)*.95];if(dist(pos.toArray(),cp)>1.0)moveTo(follow,SPEED.run*.95,dt,pathOptions(e.catId));pose=dist(pos.toArray(),cp)>1.05?'run':'bow';}
+  }
+  else if(e.kind==='bounce'){e.theta+=dt*1.5;const P=e.P,target=[P[0]+Math.sin(e.theta)*e.R,0,P[2]+Math.cos(e.theta)*e.R];moveTo(target,SPEED.trot,dt,pathOptions(e.catId));yaw=turnToward(yaw,e.theta+Math.PI/2,dt*8);pose='hop';hop=reduced?0:Math.abs(Math.sin(t*7))*.2;catFrame(e,'dog-loaf',e.catGoal);}
+  else if(e.kind==='punch'){pose=Math.sin(e.elapsed*2.2)>.6?'hop':'bow';hop=pose==='hop'&&!reduced?Math.abs(Math.sin(e.elapsed*8))*.14:0;catFrame(e,e.catPose,e.catGoal);}
+  else{pose=e.dogPose;if(e.cat)catFrame(e,e.catPose,e.catGoal);if(e.dogYaw!=null)yaw=turnToward(yaw,e.dogYaw,dt*6);}
+  if(e.kind==='toy'&&e.toy)toyPlay={...e.toy,away:new T.Vector3(e.toy.model.position.x-pos.x,0,e.toy.model.position.z-pos.z).normalize()};
+  return e.elapsed>=e.duration;
+ }
+ function finishActivity(){if(exec?.kind==='water'&&exec.stage==='act')api.dogDrinkWater?.(api.DOG_WATER_SIP??.08);exec=null;catFrames.clear();toyPlay=null;api.dogVisitActivityDone?.();rest=.5+Math.random()*.8;}
+ return{
+  update(dt,t){
+   catFrames.clear();toyPlay=null;hop=0;
+   const v=api.dogVisitScene?.();
+   if(!v){if(model&&popOut<0)popOut=0;if(model&&popOut>=0){popOut+=dt;model.scale.setScalar(Math.max(.001,1-popOut/.35));if(popOut>.35)remove();}return;}
+   if(!model||model.userData.dogId!==v.dog)spawn(v.dog);
+   popIn=Math.min(1,popIn+dt/.45);let scale=reduced?1:easeBack(popIn);
+   if(v.phase==='leave'){if(exec){exec=null;}
+    const out=entry(),arrived=moveTo(out,SPEED.trot,dt,pathOptions());pose=arrived?'hop':'walk';
+    if(arrived){popOut=popOut<0?0:popOut+dt;hop=reduced?0:Math.sin(Math.min(1,popOut/.35)*Math.PI)*.2;scale=Math.max(.001,1-popOut/.4);if(popOut>.4){remove();api.finishDogVisit?.();return;}}}
+   else{
+    if(exec&&(!v.activity||v.activity.kind!==exec.kind)){exec=null;}
+    if(!exec&&popIn>=1){rest-=dt;if(rest<=0){const a=v.activity||api.dogVisitNextActivity?.(room());if(a){exec=plan(a);if(!exec){api.dogVisitActivityDone?.();rest=.6;}}}
+     if(!exec){const home=getPlaces().rug||getPlaces().home;pose=v.phase==='enter'&&home&&dist(pos.toArray(),flat(home))>1.4?(moveTo(flat(home),SPEED.walk,dt,pathOptions())?'stand':'walk'):'stand';}}
+    if(exec&&step(exec,dt,t))finishActivity();
+   }
+   model.position.copy(pos);model.rotation.set(0,yaw,0);model.scale.setScalar(scale);
+   applyDogPose(model,pose,reduced?0:t,{gait,hop});
+  },
+  afterCats(t){if(toyPlay?.model)animateRoomToy(toyPlay.model,toyPlay.kind,t,!reduced,toyPlay.away);},
+  catFrame(id){return api.dogVisitHoldsCat?.(id)?catFrames.get(id)||null:null;},
+  poseCat:applyDogPlayCatPose,
+  obstacleFor(cat){if(!model||!pos||api.dogVisitHoldsCat?.(cat.userData.familyId))return[];const r=.42;return[{key:'dog',minX:pos.x-r,maxX:pos.x+r,minZ:pos.z-r,maxZ:pos.z+r,fixed:false}];},
+  debug(){return model?{dog:model.userData.dogId,position:pos.toArray(),yaw,pose,activity:exec?.kind||null,stage:exec?.stage||null}:null;},
+ };
+}

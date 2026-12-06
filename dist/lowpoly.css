@@ -176,3 +176,9 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-user-drag:auto}
 
 @media(max-width:760px),(hover:none) and (pointer:coarse){.room-card>.wand-play-panel{position:static;left:auto;bottom:auto;transform:none;width:100%;box-sizing:border-box;margin:8px 0 0;justify-content:space-between;white-space:normal}.room-card>.wand-play-panel button{min-height:44px;flex-shrink:0;padding:10px 14px}}
+/* v123: visiting dog card, shown in the middle of the room when a dog arrives or leaves */
+.dog-visit-card{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.94);display:flex;flex-direction:column;align-items:center;gap:4px;background:#fffdf5f2;border:1px solid #d8d8c2;border-radius:16px;padding:15px 26px;box-shadow:0 10px 34px #4a573f26;z-index:6;pointer-events:none;opacity:0;transition:opacity .35s ease,transform .35s ease;text-align:center;white-space:nowrap}
+.dog-visit-card.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.dog-visit-card b{font-size:19px;color:#5c6e4f;font-weight:700}
+.dog-visit-card small{font-size:11px;color:#98a084}
+@media (prefers-reduced-motion:reduce){.dog-visit-card{transition:none}}
