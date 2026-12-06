@@ -8,7 +8,7 @@ import {roomCatObstacle} from './room-contact.js?v=94';
 import {contactShadow} from './render-quality.js?v=92';
 
 export const DOG_LOOKS={
- meru:{kind:'yorkie',c:{tan:'#c99a5e',gold:'#d9ad6e',steel:'#6a737e',nose:'#2b2523',eyes:'#231d1b',bow:'#df6f72'}},
+ meru:{kind:'yorkie',size:.78,c:{tan:'#c99a5e',gold:'#d9ad6e',steel:'#6a737e',nose:'#2b2523',eyes:'#231d1b',bow:'#df6f72'}},
  jjujju:{kind:'poodle',c:{fur:'#f4f0e8',muzzle:'#f7f4ee',nose:'#2b2523',eyes:'#231d1b',chin:null,ribbon:'#f0a3b1'}},
  kong:{kind:'poodle',c:{fur:'#b97a4c',muzzle:'#bd7f51',nose:'#33241f',eyes:'#231d1b',chin:'#eadbc6',ribbon:null}},
 };
@@ -82,10 +82,12 @@ function poodle(rig,c){
 }
 // Root (room position, yaw, pop-in scale) > spin (body centre pivot for rolling/tilting) > rig (the dog).
 export function createDog(id){
- const look=DOG_LOOKS[id]||DOG_LOOKS.meru,g=new T.Group(),spin=new T.Group(),rig=new T.Group();spin.position.y=.42;rig.position.y=-.42;g.add(spin);spin.add(rig);
+ const look=DOG_LOOKS[id]||DOG_LOOKS.meru,size=look.size||1,g=new T.Group(),body=new T.Group(),spin=new T.Group(),rig=new T.Group();
+ // body carries the dog's own size (머루 is the smallest); the root's scale stays free for the pop-in.
+ body.scale.setScalar(size);g.add(body);spin.position.y=.42;rig.position.y=-.42;body.add(spin);spin.add(rig);
  const parts=look.kind==='yorkie'?yorkie(rig,look.c):poodle(rig,look.c);
- const shadow=contactShadow(g,.42,.55,.2);
- g.userData.dog={id,spin,rig,shadow,...parts,headBase:parts.head.position.clone(),headRot:parts.head.rotation.clone(),earRot:parts.ears.map(e=>e.rotation.clone())};
+ const shadow=contactShadow(body,.42,.55,.2);
+ g.userData.dog={id,size,spin,rig,shadow,...parts,headBase:parts.head.position.clone(),headRot:parts.head.rotation.clone(),earRot:parts.ears.map(e=>e.rotation.clone())};
  return g;
 }
 
@@ -135,7 +137,7 @@ const SPEED={walk:1.25,trot:2.0,run:2.9};
 export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds,getPlaces,getCamera,reduced=false,api=globalThis}){
  let model=null,pos=null,yaw=0,nav={},gait=0,pose='stand',hop=0,popIn=0,popOut=-1,exec=null,rest=0,leaving=false,catFrames=new Map(),toyPlay=null,lastProgress=0;
  const camYaw=p=>{const c=getCamera?.();return c?Math.atan2(c.position.x-p[0],c.position.z-p[2]):.63;};
- const bounds=()=>getBounds();
+ const bounds=()=>getBounds(),dogSize=()=>model?.userData.dog?.size||1;
  const entry=()=>{const b=bounds();return[Math.max(b.minX+.6,Math.min(b.maxX-.6,-.8)),0,b.maxZ-.35];};
  const pathOptions=(ignoreCat=null,ignore=[])=>({radius:.3,wallRadius:.42,ignore,extra:getCatIds().filter(id=>id!==ignoreCat).map(getActor).filter(c=>c&&!(api.dogVisitHoldsCat?.(c.userData.familyId))).map(c=>roomCatObstacle(c,.02))});
  function remove(){if(model){scene.remove(model);model=null;}exec=null;catFrames.clear();toyPlay=null;}
@@ -158,10 +160,10 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
   const cat=a.catId?getActor(a.catId):null;e.cat=cat;
   if(cat){const P=catPoint(cat),s=catScale(cat),view=camYaw(P),side=[Math.cos(view),-Math.sin(view)];e.P=P;e.s=s;
    const meet=(D,first=1)=>{for(const sd of [first,-first]){const yawFromDog=Math.atan2(-side[0]*sd,-side[1]*sd),pt=placeFor(P,D,yawFromDog,pathOptions(a.catId));if(pt)return pt;}return placeFor(P,D,0,pathOptions(a.catId));};
-   if(['greet','punch','groom'].includes(a.kind)){const D={greet:.8+.45*s,punch:.92+.45*s,groom:.74+.42*s}[a.kind];e.goal=meet(D,Math.random()<.5?1:-1);if(!e.goal)return null;e.catGoal=P;e.catYaw=Math.atan2(e.goal[0]-P[0],e.goal[2]-P[2]);e.dogYaw=e.catYaw+Math.PI;
+   if(['greet','punch','groom'].includes(a.kind)){const D={greet:.8+.45*s,punch:.92+.45*s,groom:.74+.42*s}[a.kind]-(1-dogSize())*.5;e.goal=meet(D,Math.random()<.5?1:-1);if(!e.goal)return null;e.catGoal=P;e.catYaw=Math.atan2(e.goal[0]-P[0],e.goal[2]-P[2]);e.dogYaw=e.catYaw+Math.PI;
     e.dogPose={greet:'greet',punch:'bow',groom:'groomed'}[a.kind];e.catPose={greet:'dog-greet',punch:'dog-punch',groom:'dog-groom'}[a.kind];}
-   else if(['roll','nap','bounce'].includes(a.kind)){const gap=a.kind==='bounce'?0:.62+.3*s,sd=Math.random()<.5?1:-1;e.catGoal=P;e.catYaw=view;e.dogYaw=view;e.side=-sd;
-    if(a.kind==='bounce'){e.R=.85+.38*s;e.theta=Math.atan2(pos.x-P[0],pos.z-P[2]);e.goal=[P[0]+Math.sin(e.theta)*e.R,0,P[2]+Math.cos(e.theta)*e.R];e.dogPose='hop';e.catPose='dog-loaf';}
+   else if(['roll','nap','bounce'].includes(a.kind)){const gap=a.kind==='bounce'?0:.62+.3*s-(1-dogSize())*.3,sd=Math.random()<.5?1:-1;e.catGoal=P;e.catYaw=view;e.dogYaw=view;e.side=-sd;
+    if(a.kind==='bounce'){e.R=.85+.38*s-(1-dogSize())*.3;e.theta=Math.atan2(pos.x-P[0],pos.z-P[2]);e.goal=[P[0]+Math.sin(e.theta)*e.R,0,P[2]+Math.cos(e.theta)*e.R];e.dogPose='hop';e.catPose='dog-loaf';}
     else{e.goal=placeFor([P[0]+side[0]*gap*sd,0,P[2]+side[1]*gap*sd],.001,view,pathOptions(a.catId))||meet(gap);if(!e.goal)return null;e.dogPose=a.kind==='roll'?'roll':'sleep';e.catPose=a.kind==='roll'?'dog-roll':'dog-nap';}}
    else if(a.kind==='chase'){const c=places.rug||places.home||[0,0,1],b=bounds(),rx=Math.min(1.6,(b.maxX-b.minX)/2-.7),rz=Math.min(1.05,(b.maxZ-b.minZ)/2-.7);
     e.loop=Array.from({length:6},(_,i)=>{const q=i/6*Math.PI*2;return[Math.max(b.minX+.5,Math.min(b.maxX-.5,c[0]+Math.cos(q)*rx)),0,Math.max(b.minZ+.5,Math.min(b.maxZ-.5,c[2]+Math.sin(q)*rz))];});
@@ -222,7 +224,7 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
   afterCats(t){if(toyPlay?.model)animateRoomToy(toyPlay.model,toyPlay.kind,t,!reduced,toyPlay.away);},
   catFrame(id){return api.dogVisitHoldsCat?.(id)?catFrames.get(id)||null:null;},
   poseCat:applyDogPlayCatPose,
-  obstacleFor(cat){if(!model||!pos||api.dogVisitHoldsCat?.(cat.userData.familyId))return[];const r=.42;return[{key:'dog',minX:pos.x-r,maxX:pos.x+r,minZ:pos.z-r,maxZ:pos.z+r,fixed:false}];},
+  obstacleFor(cat){if(!model||!pos||api.dogVisitHoldsCat?.(cat.userData.familyId))return[];const r=.42*dogSize();return[{key:'dog',minX:pos.x-r,maxX:pos.x+r,minZ:pos.z-r,maxZ:pos.z+r,fixed:false}];},
   debug(){return model?{dog:model.userData.dogId,position:pos.toArray(),yaw,pose,activity:exec?.kind||null,stage:exec?.stage||null}:null;},
  };
 }
