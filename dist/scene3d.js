@@ -2,16 +2,17 @@ import {initServingGraphics} from './serving3d.js?v=118';
 import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,restSurface,placeOnRestSurface,placeOnGround,catContactBounds} from './rest-surfaces.js?v=111';
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
 import {initPlayGraphics} from './play3d.js?v=111';
+import {buildWindow,buildWallShelf,SILL_FALLBACK,WALL_SHELF_FALLBACK} from './nooks3d.js?v=125';
 import {T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=117';
 import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
 import {initCloseups} from './closeups3d.js?v=111';
-import {initGraphics} from './graphics3d.js?v=122';
+import {initGraphics} from './graphics3d.js?v=125';
 import {createRoomViewControls,roomCameraPose} from './view3d.js?v=118';
 import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=117';
 import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=111';
 import {createRoomPlayGraphics} from './room-antics3d.js?v=115';
 import {updateBathCat} from './bath3d.js?v=111';
-import {createDogGraphics} from './dogs3d.js?v=124';
+import {createDogGraphics} from './dogs3d.js?v=125';
 import {createFamilyGraphics,familyRestTarget,familyGroomVeeGap,familyGroomLayout} from './family3d.js?v=117';
 import {createRoomPathfinder} from './room-paths.js?v=94';
 import {continuousCatStep,continuousCatYaw,createCatAscent,createCatDescent,advanceCatAscent,advanceLitterRefusal} from './cat-motion.js?v=92';
@@ -168,19 +169,16 @@ function buildRoom(d){
  for(const piece of [...cutaway.left,...cutaway.back]){const side=piece===cutaway.left[0],s=piece.scale,o=piece.position,m=wallPatternMaterial(wallItem,'#'+piece.material.color.getHexString(),side?[s.z,s.y]:[s.x,s.y],side?[-(o.z+s.z/2),o.y-s.y/2]:[o.x-s.x/2,o.y-s.y/2]);if(m)piece.material=m;}
  decorTargets.wall=[...cutaway.left,...cutaway.back];
  const windowGroup=group(world,-2.65,2.07,-3.37);
- const windowFrame=group(windowGroup);cutaway.back.push(windowFrame);
- box(windowFrame,'#f3ead5',0,0,0,2.36,2.16,.17);box(windowFrame,'#bbcfce',0,0,.11,2.13,1.93,.05);
- sky=group(windowFrame,0,0,.16);
- for(const x of [-1.1,0,1.1])box(windowFrame,'#fff0d7',x,0,.28,.075,2.13,.14);
- for(const y of [-1.03,.05,1.04])box(windowFrame,'#fff0d7',0,y,.28,2.3,.075,.14);
- windowSill=box(windowGroup,'#c6ae85',0,-1.13,.425,2.6,.16,1.05);windowSill.name='window-sill';windowSill.userData.isCatRestSurface=true;register(windowGroup,'window','창문 전체 · 창가에서 바깥 구경하기');
+ // v125: the frame, sill and trims follow the bought 창틀 item (nooks3d.js); the sill seat keeps its place.
+ const windowParts=buildWindow(windowGroup,decorItem(d.sill)||SILL_FALLBACK),windowFrame=windowParts.frame;cutaway.back.push(windowFrame);
+ sky=windowParts.sky;windowSill=windowParts.sill;register(windowGroup,'window','창문 전체 · 창가에서 바깥 구경하기');
  const curtain=decorItem(d.curtain);addCurtain(-3.79,curtain);addCurtain(-1.51,curtain);
  const rod=cyl(world,'#a08c6f',-2.65,3.33,-2.92,.035,.035,2.85,8);rod.rotation.z=Math.PI/2;
  for(const x of [-4.12,-1.18])ball(world,'#bba580',x,3.33,-2.92,.065);
  // A small gallery and shelf make the room read as a miniature home.
  const picture=objectModel(decorItem(d.wallart).kind,decorItem(d.wallart).color);picture.position.set(-5,2.65,0);picture.rotation.y=Math.PI/2;world.add(picture);decorTargets.wallart=[picture];
  wallShelfModel=group(world);wallShelfModel.name='raised-book-shelf';wallShelfModel.userData.restObstacles=[];
- box(wallShelfModel,'#bea381',.65,1.96,-2.84,2.6,.16,1.08).name='cat-rest-surface';register(wallShelfModel,'wallShelf','벽선반 · 위로 올라가기');
+ buildWallShelf(wallShelfModel,decorItem(d.wallshelf)||WALL_SHELF_FALLBACK);register(wallShelfModel,'wallShelf','벽선반 · 위로 올라가기');
  for(let i=0;i<4;i++){const h=.46+(i%2)*.06,book=box(world,['#b4bba2','#d1aaa2','#d6bf8f','#b5b6c8'][i],.60+i*.17,2.04+h/2,-2.48,.12,h,.27);prop(book,'shelf-book-'+i,'선반 위 작은 책 '+(i+1),'',2.04);wallShelfModel.userData.restObstacles.push(book);}
  const tiny=objectModel('green','#93a079');tiny.scale.setScalar(.37);tiny.position.set(1.81,2.04,-2.49);world.add(tiny);prop(tiny,'shelf-plant','선반 위 작은 화분','',2.04);wallShelfModel.userData.restObstacles.push(tiny);
  const rug=decorItem(d.rug),rugModel=group(world),r=cyl(rugModel,rug.palette?.[0]||rug.color,0,.08,0,1.74,1.74,.055,24);rugModel.name='central-room-rug';r.scale.z=.76;
@@ -206,7 +204,7 @@ function buildRoom(d){
  const lamp=decorItem(d.lamp);if(lamp&&lamp.kind!=='none'){const model=prop(addObject(lamp.kind,lamp.color,[.85,0,-1.55],1.14),'lamp',lamp.name);decorTargets.lamp=[model];}
  if(lampLight)scene.remove(lampLight);lampLight=new T.PointLight('#ffd99a',0,5,1.7);lampLight.position.set(.85,1.2,-1.55);scene.add(lampLight);
  buildHearth(shelf);
- decorTargets.ornament=[ornament(decorItem(d.ornament))];Object.assign(decorTargets,{bed:[bedModel,secondBedModel],furniture:[furnitureModel,secondTowerModel],cushion:[cushionModel],shelf:[shelfModel],toy:[toyModel],curtain:curtains});placeCentralRug(rugModel);roomPaths.clear();for(const[slot,objects]of Object.entries(decorTargets))for(const[index,obj]of objects.entries())if(obj){obj.userData.decorSlot=slot;obj.userData.decorIndex=slot==='curtain'?0:index;}weatherSignature='';roomPlayGraphics.setProps(playProps);resize();applyRoomCamera(viewControls.value);
+ decorTargets.ornament=[ornament(decorItem(d.ornament))];Object.assign(decorTargets,{bed:[bedModel,secondBedModel],furniture:[furnitureModel,secondTowerModel],cushion:[cushionModel],shelf:[shelfModel],toy:[toyModel],curtain:curtains,sill:[windowGroup],wallshelf:[wallShelfModel]});placeCentralRug(rugModel);roomPaths.clear();for(const[slot,objects]of Object.entries(decorTargets))for(const[index,obj]of objects.entries())if(obj){obj.userData.decorSlot=slot;obj.userData.decorIndex=slot==='curtain'?0:index;}weatherSignature='';roomPlayGraphics.setProps(playProps);resize();applyRoomCamera(viewControls.value);
 }
 function buildWeather(){
  const snapshot=usableWeather()?weatherSnapshot:null,info=snapshot?weatherCodeInfo(snapshot.code):{key:'unknown'},day=snapshot?snapshot.isDay:new Date().getHours()>=6&&new Date().getHours()<18;

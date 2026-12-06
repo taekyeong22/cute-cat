@@ -1,5 +1,6 @@
 import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
 import {createPlayProp} from './play-scenes3d.js?v=111';
+import {windowSwatch,wallShelfSwatch} from './nooks3d.js?v=125';
 import {T,group,box,ball,cyl,cone,line,star,heart,fish,flower,poop,tool,objectModel,curtainModel,createCat} from './models3d.js?v=117';
 
 // UI illustrations are rendered from the same low-poly meshes as the room.
@@ -22,7 +23,7 @@ export function initGraphics({makeRenderer,lightScene,clearGroup}){
   }return g;
  }
  function model(key,item){
-  if(item){if(['head','neck','back','outfit','fur','face'].includes(item.slot)){const d={head:'head-none',neck:'neck-none',back:'back-none',outfit:'outfit-none',face:'face-none',fur:state.decor.fur,[item.slot]:item.id};return createCat(25,d,decorItem);}if(item.kind==='none')return objectModel('none');if(['wall','floor','rug','curtain','ornament'].includes(item.slot))return swatch(item);return objectModel(item.kind,item.color);}
+  if(item){if(['head','neck','back','outfit','fur','face'].includes(item.slot)){const d={head:'head-none',neck:'neck-none',back:'back-none',outfit:'outfit-none',face:'face-none',fur:state.decor.fur,[item.slot]:item.id};return createCat(25,d,decorItem);}if(item.kind==='none')return objectModel('none');if(item.slot==='sill')return windowSwatch(item);if(item.slot==='wallshelf')return wallShelfSwatch(item);if(['wall','floor','rug','curtain','ornament'].includes(item.slot))return swatch(item);return objectModel(item.kind,item.color);}
   if(['pet','pat','brush','teeth','shovel','churu','clippers','bathsoap','bathwater','bathdryer'].includes(key))return tool(key);
   if(key==='poop')return poop(null,.5);
   if(key==='blocks')return createPlayProp('block-cluster');

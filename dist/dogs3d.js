@@ -107,7 +107,11 @@ export function applyDogPose(dog,pose,t=0,{gait=0,hop=0,progress=0}={}){
  else if(pose==='lie'){lieDown(d);wag(d,t,6,.3);}
  else if(pose==='groomed'){lieDown(d);d.head.rotation.x+=.12;d.head.rotation.z+=.12;wag(d,t,4,.25);d.face.open.visible=false;d.face.closed.visible=true;}
  else if(pose==='sleep'){lieDown(d);d.head.position.y-=.07;d.head.position.z+=.04;d.head.rotation.x+=.28;d.torso.scale.y=1+Math.sin(t*1.8)*.025;d.face.open.visible=false;d.face.closed.visible=true;d.tail.rotation.x=d.tailX+.9;}
- else if(pose==='roll'){const a=Math.PI*.82+Math.sin(t*4)*.32;d.spin.rotation.z=a;d.spin.position.y=.3;d.legs.forEach((l,i)=>{l.rotation.x=Math.sin(t*9+i*1.7)*.45;});d.head.rotation.x-=.2;d.face.open.visible=false;d.face.closed.visible=true;d.face.tongue.visible=true;wag(d,t,14,.5);}
+ else if(pose==='roll'){const a=Math.PI*.82+Math.sin(t*4)*.32;d.spin.rotation.z=a;d.spin.position.y=.3;d.legs.forEach((l,i)=>{l.rotation.x=Math.sin(t*9+i*1.7)*.45;});
+  // v125: the head rolls over with the body (face upside down, belly up), but sits closer to the chest, a little forward and
+  // chin up toward the camera, so it no longer sinks into the rug and the face shows.
+  const flip=Math.PI+.18+Math.sin(t*4)*.12,hy=.16,hz=.42;d.head.position.set(hy*Math.sin(a),.42+hy*Math.cos(a),hz);d.head.rotation.order='ZXY';d.head.rotation.set(.5,0,flip-a);
+  d.face.tongue.visible=true;wag(d,t,14,.5);}
  else if(pose==='drink'||pose==='sniff'){d.spin.rotation.x=.14;d.head.position.y-=.16;d.head.position.z+=.06;d.head.rotation.x+=.6;d.legs[0].rotation.x=d.legs[1].rotation.x=-.12;
   if(pose==='drink'){d.face.tongue.visible=Math.sin(t*10)>-.2;d.face.open.visible=false;d.face.closed.visible=true;wag(d,t,6,.3);}else{d.head.rotation.y=Math.sin(t*3.2)*.35;wag(d,t,9,.35);}}
  else if(pose==='paw'){const up=Math.max(0,Math.sin(t*6));d.legs[1].rotation.x=-.7-up*.6;d.spin.rotation.x=.06;d.head.rotation.x+=.25;wag(d,t,16,.5);}

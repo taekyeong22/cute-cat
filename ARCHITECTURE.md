@@ -45,12 +45,13 @@
 | 캣휠 상품·모델·달리기 | `decor.js`, `models3d.js`, `catwheel3d.js` | `room-life.js`의 이용 조건, `scene3d.js`의 배치·주행·내려놓기, `catwheel3d.js`의 `catWheelDropPoint()`, `family.js`의 수면 제외 |
 | 가까운 그루밍·나란히 옆으로 눕기 | `family3d.js`(`familyGroomLayout()` V자 배치, `familyGroomVeeGap()`), `poses3d.js` | `family.js`의 `sideLie`/`rollTogether` 선택·진행, 불 앞 그루밍 자리는 `scene3d.js`의 `hearthGroomCenter()` |
 | 무늬 벽지·바닥(v121) | `decor-patterns3d.js`(`wallPatternMaterial()`, `floorPlankColor()`, `floorIcing()`) | 방은 `scene3d.js`, 상점 미리보기는 `graphics3d.js`, 썸네일은 `decor.js`의 `decorThumb()`, 상품은 `decor-christmas.js` |
+| 창틀·벽선반 꾸미기(v125) | `decor-nooks.js`(탭·기본값·상품), `nooks3d.js`(`buildWindow()`, `buildWallShelf()`, 썸네일용 `windowSwatch()`/`wallShelfSwatch()`) | 방은 `scene3d.js`의 `buildRoom()`, 상점 썸네일은 `graphics3d.js`, 저장 기본값은 `decor.js`의 `initDecorState()` |
 | 벽난로 선반·불 앞 자리 | `scene3d.js`의 `buildHearth()`(깔개·`targets.hearth`), `models3d.js`의 `fireplace` | `room-life.js`의 `furnitureTarget('hearth')`·`SEAT_KINDS`, `room-play.js`의 장소 후보 |
 | 사랑주기·별도 빗질 창 | `care.js`, `index.html`의 `careZoom`/`brushZoom` | 동작별 입력·보상은 `care.js`, 궁디팡팡은 `pat.js`; 3D 확대는 `closeups3d.js`, 입술·찡그린 표정은 `affection3d.js`; `poses3d.js`, `purr.js` |
 | 츄르·양치 | `churu.js`, `dental.js` | `closeups3d.js`, `lowpoly.css` |
 | 발톱 | `nails.js`, `nail-rules.js` | `nails3d.js`, `nails.css` |
 | 목욕·도망·의상 복원 | `bath.js`, `bath-rules.js` | 실제 도망은 `room-antics3d.js`의 `planBath()`가 최종 숨기 좌표·통로 여유를 전달하고 `scene3d.js`가 우회·하강한다. `roomHidingContext(cat,{narrow})`/`roomHidingSpots(...,{pathOptions})`는 선택과 이동 여유를 맞춘다. `room-play.js`는 목욕 주체를 우선하고 다른 장난 시계를 보존한다. 확대 화면은 `bath3d.js`, `bath.css` |
-| 상품·구매·꾸미기 | `decor.js`, `customize.js` | `extras.js`, `decor-more.js`, `decor-collection.js`, `cozy-decor.js`, `decor-holiday.js`, `decor-christmas.js`(크리스마스 9종, 모델은 `models3d.js`의 `XMAS_MODELS`) |
+| 상품·구매·꾸미기 | `decor.js`, `customize.js` | `extras.js`, `decor-more.js`, `decor-collection.js`, `cozy-decor.js`, `decor-holiday.js`, `decor-christmas.js`(크리스마스 9종, 모델은 `models3d.js`의 `XMAS_MODELS`), `decor-nooks.js`(창틀·벽선반) |
 | 사진 선택·비용·외형 저장 | `photo-fur.js` | `photo-coat-picker.js`, `graphics3d.js` |
 | 무늬 도안·머리/몸통 색 편집 | `photo-coat-picker.js`, `coat-templates.js` | `photo-patterns.js`, `photo-coat3d.js` |
 | 사진 털색·그림자·분석 영역 | `fur-worker.js`, `fur-colors.js`, `fur-lighting.js` | `fur-registration.js`, `fur-design.js`, `photo-patterns.js` |
