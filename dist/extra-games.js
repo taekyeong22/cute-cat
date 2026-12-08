@@ -1,7 +1,7 @@
 'use strict';
 MINI_GAMES.push(
  {id:'jump',icon:'🐈',name:'우다다 점프',desc:'달리는 고양이와 상자를 폴짝 넘어요',time:'25초 · 하트 3개',reward:'기본 10 냥 + 넘은 장애물 × 4 냥',instructions:'상자가 다가오면 점프! 점프 버튼이나 Space / ↑로 뛰어요. 하트 3개를 잃으면 종료돼요.'},
- {id:'maze',icon:'🧭',name:'간식 찾는 냥냥 미로',desc:'새로운 미로에서 생선을 모아 집으로!',time:'45초',reward:'기본 10 냥 + 생선 × 8 냥 + 도착 12 냥',instructions:'방향 버튼이나 키보드 방향키로 이동해요. 생선 3개를 찾아 집에 도착하세요! 생선을 다 모으기 전에도 도착할 수 있어요.'},
+ {id:'maze',icon:'🧭',name:'간식 찾는 냥냥 미로',desc:'새로운 미로에서 생선을 모아 집으로!',time:'75초',reward:'기본 10 냥 + 생선 × 8 냥 + 도착 12 냥',instructions:'방향 버튼이나 키보드 방향키로 이동해요. 생선 3개를 찾아 집에 도착하세요! 생선을 다 모으기 전에도 도착할 수 있어요.'},
  {id:'sequence',icon:'🐾',name:'냥냥 앞발 따라하기',desc:'고양이가 보여준 순서를 기억해 톡톡',time:'50초 · 4라운드',reward:'기본 10 냥 + 성공 라운드 × 8 냥',instructions:'반짝이는 그림의 순서를 보고 똑같이 눌러요. 키보드 1~4로도 선택할 수 있어요. 4라운드, 실수 기회는 3번이에요.'}
 );
 function startExtraMiniGame(id){if(id==='jump')startJumpGame();if(id==='maze')startMazeGame();if(id==='sequence')startSequenceGame();}
@@ -17,17 +17,33 @@ function startJumpGame(){
   if(lives<=0)finishMiniGame(s,hits*4,`잠깐 쉬어갈게요. 장애물 ${hits}개를 넘었어요!`);
  },30));
 }
-function makeCatMaze(){
- const size=7,cells=Array(size*size).fill(1),visited=new Set();
- function carve(x,y){visited.add(y*size+x);cells[y*size+x]=0;const dirs=[[2,0],[-2,0],[0,2],[0,-2]];for(let i=dirs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[dirs[i],dirs[j]]=[dirs[j],dirs[i]];}
-  for(const [dx,dy]of dirs){const nx=x+dx,ny=y+dy;if(nx<=0||ny<=0||nx>=size-1||ny>=size-1||visited.has(ny*size+nx))continue;cells[(y+dy/2)*size+x+dx/2]=0;carve(nx,ny);}
- }carve(1,1);
- const open=cells.map((v,i)=>v===0&&i!==8&&i!==40?i:-1).filter(i=>i>=0);for(let i=open.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[open[i],open[j]]=[open[j],open[i]];}
- return {size,cells,start:8,exit:40,fish:open.slice(0,3)};
+// v127: a bigger maze (11×11, 5×5 rooms) with two short loops. The house is the dead end farthest from the start,
+// and the fish wait at other dead ends off the way home, so finding them means detours.
+const MAZE_SIZE=11,MAZE_LOOPS=2,MAZE_SECONDS=75;
+function makeCatMaze(size=MAZE_SIZE,rand=Math.random,tries=30){
+ const cells=Array(size*size).fill(1),at=(x,y)=>y*size+x,start=at(1,1),stack=[[1,1]];cells[start]=0;
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+ while(stack.length){const [x,y]=stack.at(-1),next=shuffle([[2,0],[-2,0],[0,2],[0,-2]]).map(([dx,dy])=>[x+dx,y+dy,dx,dy]).find(([nx,ny])=>nx>0&&ny>0&&nx<size-1&&ny<size-1&&cells[at(nx,ny)]);
+  if(!next){stack.pop();continue;}const [nx,ny,dx,dy]=next;cells[at(x+dx/2,y+dy/2)]=0;cells[at(nx,ny)]=0;stack.push([nx,ny]);}
+ // A couple of extra openings between rooms make loops, so there is more than one way round.
+ const walls=shuffle(cells.map((v,i)=>i).filter(i=>{const x=i%size,y=Math.floor(i/size);if(!cells[i]||x<1||y<1||x>size-2||y>size-2)return false;return (x%2===0&&y%2===1&&!cells[at(x-1,y)]&&!cells[at(x+1,y)])||(x%2===1&&y%2===0&&!cells[at(x,y-1)]&&!cells[at(x,y+1)]);}));
+ const ways=i=>[1,-1,size,-size].filter(d=>!cells[i+d]).length,keepsEnds=w=>{const x=w%size;return(x%2===0?[w-1,w+1]:[w-size,w+size]).every(r=>ways(r)>1);};
+ for(const w of [...walls.filter(keepsEnds),...walls.filter(w=>!keepsEnds(w))].slice(0,MAZE_LOOPS))cells[w]=0;// loops join busy rooms and keep the dead ends
+ const steps=a=>{const d=new Map([[a,0]]),queue=[a];while(queue.length){const c=queue.shift();for(const s of [1,-1,size,-size]){const n=c+s;if(!cells[n]&&!d.has(n)){d.set(n,d.get(c)+1);queue.push(n);}}}return d;};
+ const degree=i=>[1,-1,size,-size].filter(d=>!cells[i+d]).length,dist=steps(start),rooms=[...dist.keys()].filter(i=>i%size%2===1&&Math.floor(i/size)%2===1);
+ // The house is the farthest dead end from the start, so the cat never walks through it on the way to a fish.
+ const ends=rooms.filter(i=>i!==start&&degree(i)===1),exit=(ends.length?ends:rooms).reduce((a,b)=>dist.get(b)>dist.get(a)?b:a,(ends.length?ends:rooms)[0]);
+ const back=steps(exit),path=new Set([...dist.keys()].filter(i=>dist.get(i)+back.get(i)===dist.get(exit)));// every cell on a shortest way home
+ const pick=shuffle(rooms.filter(i=>i!==start&&i!==exit&&!path.has(i)));
+ // A maze is drawn again when the way home is short, the house is not at a dead end (a cat could walk through it and
+ // end the game early) or there are not three dead ends off the way home for the fish.
+ if((dist.get(exit)<16||pick.filter(i=>degree(i)===1).length<3||degree(exit)!==1)&&tries>0)return makeCatMaze(size,rand,tries-1);
+ const spare=shuffle(rooms.filter(i=>i!==start&&i!==exit&&path.has(i))),fish=[...pick.filter(i=>degree(i)===1),...pick.filter(i=>degree(i)!==1),...spare].slice(0,3);
+ return {size,cells,start,exit,fish,shortest:dist.get(exit)};
 }
 function startMazeGame(){
- const s=miniSession,m=makeCatMaze(),fish=new Set(m.fish),deadline=Date.now()+45000;let player=m.start,found=0,moves=0;
- $('#modalBody').innerHTML='<div class="game-info"><span id="mazeTime">45초</span><span id="mazeScore">생선 0 / 3 · 0걸음</span></div><div id="catMaze" class="cat-maze" role="img" aria-label="생선을 모으며 방향 버튼으로 고양이 집까지 이동하세요"></div><p id="mazeHint" class="extra-hint" role="status">생선을 찾아서 집 🏠으로 가요!</p><div class="maze-controls"><button id="mazeUp" class="secondary" aria-label="위로 이동">↑</button><button id="mazeLeft" class="secondary" aria-label="왼쪽 이동">←</button><button id="mazeDown" class="secondary" aria-label="아래로 이동">↓</button><button id="mazeRight" class="secondary" aria-label="오른쪽 이동">→</button></div>';
+ const s=miniSession,m=makeCatMaze(),fish=new Set(m.fish),deadline=Date.now()+MAZE_SECONDS*1000;let player=m.start,found=0,moves=0;
+ $('#modalBody').innerHTML=`<div class="game-info"><span id="mazeTime">${MAZE_SECONDS}초</span><span id="mazeScore">생선 0 / 3 · 0걸음</span></div><div id="catMaze" class="cat-maze" role="img" aria-label="생선을 모으며 방향 버튼으로 고양이 집까지 이동하세요"></div><p id="mazeHint" class="extra-hint" role="status">생선을 찾아서 집 🏠으로 가요!</p><div class="maze-controls"><button id="mazeUp" class="secondary" aria-label="위로 이동">↑</button><button id="mazeLeft" class="secondary" aria-label="왼쪽 이동">←</button><button id="mazeDown" class="secondary" aria-label="아래로 이동">↓</button><button id="mazeRight" class="secondary" aria-label="오른쪽 이동">→</button></div>`;$('#catMaze').style.gridTemplateColumns=`repeat(${m.size},minmax(0,1fr))`;
  const draw=()=>{$('#catMaze').innerHTML=m.cells.map((wall,i)=>`<span data-maze-kind="${wall?'wall':i===player?'cat':i===m.exit?'home':fish.has(i)?'fish':'floor'}" class="maze-cell ${wall?'maze-wall':''} ${i===player?'maze-player':''}">${wall?'':i===player?'🐈':i===m.exit?'🏠':fish.has(i)?'🐟':''}</span>`).join('');$('#mazeScore').textContent=`생선 ${found} / 3 · ${moves}걸음`;};
  const move=(dx,dy)=>{if(miniSession!==s)return;const x=player%m.size+dx,y=Math.floor(player/m.size)+dy;if(x<0||y<0||x>=m.size||y>=m.size||m.cells[y*m.size+x]){$('#mazeHint').textContent='여기는 벽이에요. 다른 길로 가볼까요?';return;}player=y*m.size+x;moves++;sound('step');if(fish.delete(player)){found++;sound('coin');$('#mazeHint').textContent='생선 발견! 집까지 가져가자냥 ♡';}else $('#mazeHint').textContent='사뿐사뿐… 집으로 가는 길을 찾아요.';draw();if(player===m.exit)finishMiniGame(s,found*8+12,`생선 ${found}개를 모아 ${moves}걸음 만에 집에 도착했어요!`);};
  for(const [id,dx,dy]of [['mazeUp',0,-1],['mazeLeft',-1,0],['mazeDown',0,1],['mazeRight',1,0]])$('#'+id).addEventListener('click',()=>move(dx,dy));

@@ -1,6 +1,6 @@
 import {T,group,createCat,catGrowthProfile} from './models3d.js?v=117';
 import {applyPlayPose,resetCatPose} from './poses3d.js?v=126';
-import {createPlaySet,createPlayProp,createTetrisBlock} from './play-scenes3d.js?v=111';
+import {createPlaySet,createPlayProp,createTetrisBlock} from './play-scenes3d.js?v=127';
 import {contactShadow} from './render-quality.js?v=92';
 
 // All minigames share one live canvas. Existing DOM controls still own hit
@@ -13,13 +13,13 @@ export function initPlayGraphics({makeRenderer,lightScene,clearGroup}){
  function activeStage(){if(!document.querySelector('#modal').open)return null;return document.querySelector('#modalBody .catch-arena,#modalBody .jump-arena,#modalBody .fishing-scene,#modalBody .playfield,#modalBody .cat-maze,#modalBody .sequence-cat,#modalBody .tetris-board');}
  function point(x,y){ray.setFromCamera(new T.Vector2(x/width*2-1,1-y/height*2),camera);return ray.ray.intersectPlane(plane,new T.Vector3())||new T.Vector3();}
  function rectPoint(node,bottom=false){const a=node.getBoundingClientRect(),r=stage.getBoundingClientRect();return point(a.left-r.left+a.width/2,a.top-r.top+(bottom?a.height:a.height/2));}
- function resize(){if(!stage)return;width=stage.clientWidth;height=stage.clientHeight;if(!width||!height)return;renderer.setSize(width,height,false);const aspect=width/height,h=kind==='tetris'?22.4:kind==='maze'?7.8:kind==='sequence'?2.25:kind==='fishing'?3.45:3.8;camera.left=-h*aspect/2;camera.right=h*aspect/2;camera.top=h/2;camera.bottom=-h/2;
+ function resize(){if(!stage)return;width=stage.clientWidth;height=stage.clientHeight;if(!width||!height)return;renderer.setSize(width,height,false);const aspect=width/height,h=kind==='tetris'?22.4:kind==='maze'?((set?.size||7)>7?6.3:7.8):kind==='sequence'?2.25:kind==='fishing'?3.45:3.8;camera.left=-h*aspect/2;camera.right=h*aspect/2;camera.top=h/2;camera.bottom=-h/2;
   if(kind==='tetris'){camera.position.set(0,0,25);camera.lookAt(0,0,0);}else if(kind==='maze'){camera.position.set(0,7,6.8);camera.lookAt(0,0,0);}else if(kind==='sequence'){camera.position.set(0,1.2,7);camera.lookAt(0,.9,0);}else{camera.position.set(0,1,8);camera.lookAt(0,kind==='fishing'?-.35:0,0);}camera.updateProjectionMatrix();camera.updateMatrixWorld();}
  function connect(next){
   if(stage)stage.classList.remove('live-play');for(const p of pool.values())clearGroup(p.obj);pool.clear();clearGroup(set?.root);stage=next;lastPlayer=-1;mazePlayer=null;mazeGoal=null;
   if(!stage){renderer.domElement.remove();set=null;return;}
   kind=stage.classList.contains('tetris-board')?'tetris':stage.classList.contains('catch-arena')?'catch':stage.classList.contains('jump-arena')?'jump':stage.classList.contains('fishing-scene')?'fishing':stage.classList.contains('cat-maze')?'maze':stage.classList.contains('sequence-cat')?'sequence':'ball';
-  set=createPlaySet(kind,levels(),state.decor,decorItem);scene.add(set.root);stage.prepend(renderer.domElement);stage.classList.add('live-play');signature=levels()+JSON.stringify(state.decor);width=height=0;resize();
+  set=createPlaySet(kind,levels(),state.decor,decorItem,kind==='maze'?{size:Math.round(Math.sqrt(stage.querySelectorAll('.maze-cell').length))||7}:{});scene.add(set.root);stage.prepend(renderer.domElement);stage.classList.add('live-play');signature=levels()+JSON.stringify(state.decor);width=height=0;resize();
   if(!listeners.has(stage)){stage.addEventListener('pointerdown',e=>{if(e.target.closest('#targetBall')){const r=stage.getBoundingClientRect();pulsePoint.copy(point(e.clientX-r.left,e.clientY-r.top));pulseAt=performance.now();}});listeners.add(stage);}
   const ring=new T.Mesh(new T.RingGeometry(.13,.15,32),new T.MeshBasicMaterial({color:'#e9c376',transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));set.effects.add(ring);set.burst=ring;
  }
@@ -32,14 +32,16 @@ export function initPlayGraphics({makeRenderer,lightScene,clearGroup}){
  }
  function updateMaze(t){
   const cells=[...stage.querySelectorAll('.maze-cell')];if(!cells.length)return;
-  if(!set.grid){set.grid=[];for(let i=0;i<cells.length;i++){const wall=cells[i].classList.contains('maze-wall'),o=createPlayProp(wall?'crate':'none');if(wall){o.position.set((i%7-3)*.80,.28,(Math.floor(i/7)-3)*.8);o.scale.set(1.18,.95,1.18);set.floor.add(o);}else{clearGroup(o);}
+  // v127: any maze size; the board keeps its size and the tiles, cat and fish scale with the step.
+  const n=set.size||7,step=set.step||.8,k=step/.8,mid=(n-1)/2,cellAt=(i,y)=>new T.Vector3((i%n-mid)*step,y,(Math.floor(i/n)-mid)*step);
+  if(!set.grid){set.grid=[];for(let i=0;i<cells.length;i++){const wall=cells[i].classList.contains('maze-wall'),o=createPlayProp(wall?'crate':'none');if(wall){o.position.copy(cellAt(i,.28*k));o.scale.set(1.18*k,.95*k,1.18*k);set.floor.add(o);}else{clearGroup(o);}
     set.grid.push(wall);}
    // A continuous cream board lies under the raised wooden hedge walls.
-   const cat=createCat(levels(),state.decor,decorItem);cat.scale.setScalar(.32);set.entities.add(cat);mazePlayer=cat;
-   mazeGoal=createPlayProp('bed');mazeGoal.scale.setScalar(.44);mazeGoal.position.set(1.6,.04,1.6);set.entities.add(mazeGoal);
+   const cat=createCat(levels(),state.decor,decorItem);cat.scale.setScalar(.32*Math.min(1,k*1.25));set.entities.add(cat);mazePlayer=cat;
+   const home=Math.max(0,cells.findIndex(c=>c.dataset.mazeKind==='home'));mazeGoal=createPlayProp('bed');mazeGoal.scale.setScalar(.44*Math.min(1,k*1.25));mazeGoal.position.copy(cellAt(home,.04));set.entities.add(mazeGoal);
   }
-  const idx=cells.findIndex(n=>n.classList.contains('maze-player'));if(idx<0)return;const target=new T.Vector3((idx%7-3)*.8,.06,(Math.floor(idx/7)-3)*.8),moving=mazePlayer.position.distanceTo(target)>.035;if(lastPlayer<0||reduce)mazePlayer.position.copy(target);else{if(moving)mazePlayer.rotation.y=Math.atan2(target.x-mazePlayer.position.x,target.z-mazePlayer.position.z);mazePlayer.position.lerp(target,.3);}if(moving&&!reduce)applyPlayPose(mazePlayer,'yarn',t*2);else resetCatPose(mazePlayer);lastPlayer=idx;
-  for(let i=0;i<cells.length;i++){if(cells[i].dataset.mazeKind!=='fish')continue;const key='maze-fish-'+i;let e=pool.get(key);if(!e){const obj=createPlayProp('fish');obj.scale.setScalar(.68);obj.position.set((i%7-3)*.8,.30,(Math.floor(i/7)-3)*.8);set.entities.add(obj);e={obj};pool.set(key,e);}e.seen=true;e.obj.rotation.y=reduce?0:t*.6;e.obj.position.y=.3+(reduce?0:Math.sin(t*2+i)*.035);}
+  const idx=cells.findIndex(n=>n.classList.contains('maze-player'));if(idx<0)return;const target=cellAt(idx,.06),moving=mazePlayer.position.distanceTo(target)>.035*k;if(lastPlayer<0||reduce)mazePlayer.position.copy(target);else{if(moving)mazePlayer.rotation.y=Math.atan2(target.x-mazePlayer.position.x,target.z-mazePlayer.position.z);mazePlayer.position.lerp(target,.3);}if(moving&&!reduce)applyPlayPose(mazePlayer,'yarn',t*2);else resetCatPose(mazePlayer);lastPlayer=idx;
+  for(let i=0;i<cells.length;i++){if(cells[i].dataset.mazeKind!=='fish')continue;const key='maze-fish-'+i;let e=pool.get(key);if(!e){const obj=createPlayProp('fish');obj.scale.setScalar(.68*Math.min(1,k*1.25));obj.position.copy(cellAt(i,.30*k));set.entities.add(obj);e={obj};pool.set(key,e);}e.seen=true;e.obj.rotation.y=reduce?0:t*.6;e.obj.position.y=.3*k+(reduce?0:Math.sin(t*2+i)*.035*k);}
  }
  function update(t,dt){
   for(const e of pool.values())e.seen=false;

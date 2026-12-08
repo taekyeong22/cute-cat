@@ -67,7 +67,7 @@
   return out;
  }
  function create(options={}){
-  let ctx=null,buses=null,prefs=preferences(null),unlocked=false,visible=true,sleeping=false,purring=false,music=null,musicBuffer=null,loading=null,musicOffset=0,musicStarted=0,status='idle',autoplayAttempted=false;
+  let ctx=null,buses=null,prefs=preferences(null),unlocked=false,visible=true,sleeping=false,purring=false,music=null,musicBuffer=null,loading=null,musicOffset=0,musicStarted=0,status='idle',autoplayAttempted=false,stale=false;
   const voices=new Set(),buffers=new Map(),last=new Map(),fetcher=options.fetch||((...args)=>root.fetch(...args)),changed=()=>options.onchange?.(status);
   const active=()=>unlocked&&visible&&ctx?.state==='running';
   function gains(){if(!ctx||!buses)return;const t=ctx.currentTime,duck=purring&&prefs.purr&&prefs.purrVolume>0;for(const [name,value] of Object.entries({music:prefs.music?prefs.musicVolume*(sleeping?.48:1)*(duck?.38:1):0,effects:prefs.effects?prefs.effectsVolume*.68:0,purr:prefs.purr?prefs.purrVolume:0}))buses[name].gain.setTargetAtTime(value,t,name==='music'?.14:.045);}
@@ -83,15 +83,20 @@
    const Constructor=options.AudioContext||root.AudioContext||root.webkitAudioContext;if(!Constructor){status='unsupported';changed();return false;}
    ctx=new Constructor();const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=18;limiter.ratio.value=4;limiter.attack.value=.012;limiter.release.value=.18;limiter.connect(ctx.destination);buses={};
    for(const name of ['music','effects','purr']){const gain=ctx.createGain();gain.gain.value=0;gain.connect(limiter);buses[name]=gain;}
-   ctx.addEventListener?.('statechange',()=>{if(ctx.state==='running'&&autoplayAttempted)unlocked=true;if(active()){gains();loadMusic();}else stopMusic();changed();});return true;
+   const own=ctx;ctx.addEventListener?.('statechange',()=>{if(own!==ctx)return;if(ctx.state==='running'&&autoplayAttempted)unlocked=true;if(active()){gains();loadMusic();}else stopMusic();changed();});return true;
   }
   function attemptAutoplay(){
    if(!prefs.music||prefs.musicVolume===0)return false;autoplayAttempted=true;
    try{if(!ensureContext())return false;unlocked=ctx.state==='running';gains();loadMusic();changed();return unlocked;}catch{status='unsupported';changed();return false;}
   }
-  function unlock(){
+  // v127: back from the background, iOS often leaves the context suspended (or silently dead) until a real tap.
+  // A tap then rebuilds a context that could not resume by itself, and plays a one-sample silent buffer,
+  // which is what iOS needs to let sound out again. The decoded music is kept.
+  function rebuild(){stopMusic();clearEffects();const old=ctx;ctx=null;buses=null;buffers.clear();stale=false;try{old?.close?.()?.catch?.(()=>{});}catch{}return ensureContext();}
+  function kick(){if(ctx.state==='running')return;try{const source=ctx.createBufferSource();source.buffer=ctx.createBuffer(1,1,ctx.sampleRate);source.connect(ctx.destination);voices.add(source);source.onended=()=>{voices.delete(source);source.disconnect();};source.start(0);}catch{}}
+  function unlock(gesture=true){
    unlocked=true;if(!visible)return Promise.resolve(false);
-   try{if(!ensureContext())return Promise.resolve(false);gains();const resumed=ctx.state==='running'?Promise.resolve():Promise.resolve(ctx.resume());return resumed.then(()=>{if(active()){loadMusic();changed();return true;}return false;}).catch(()=>false);}catch{status='unsupported';changed();return Promise.resolve(false);}
+   try{if(gesture&&ctx&&(stale||ctx.state==='closed'))rebuild();if(!ensureContext())return Promise.resolve(false);if(gesture)kick();gains();const resumed=ctx.state==='running'?Promise.resolve():Promise.resolve(ctx.resume());return resumed.then(()=>{if(active()){loadMusic();changed();return true;}return false;}).catch(()=>false);}catch{status='unsupported';changed();return Promise.resolve(false);}
   }
 
   function configure(value,asleep=false){prefs=preferences(value);sleeping=!!asleep;gains();if(!prefs.effects)clearEffects();if(!prefs.music)stopMusic();else if(active())loadMusic();}
@@ -100,7 +105,7 @@
    if(now-(last.get(kind)??-Infinity)<(limits[kind]||.2)||voices.size>=10)return false;last.set(kind,now);
    try{if(!buffers.has(kind)){const samples=synthesize(kind,ctx.sampleRate),buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate);buffer.getChannelData(0).set(samples);buffers.set(kind,buffer);}const source=ctx.createBufferSource();source.buffer=buffers.get(kind);source.connect(buses.effects);voices.add(source);source.onended=()=>{voices.delete(source);source.disconnect();};source.start();return true;}catch{return false;}
   }
-  function setVisible(value){visible=!!value;if(!visible){stopMusic();clearEffects();try{const pending=ctx?.suspend();pending?.catch?.(()=>{});}catch{}}else if(unlocked)unlock();}
+  function setVisible(value){visible=!!value;if(!visible){stopMusic();clearEffects();try{const pending=ctx?.suspend();pending?.catch?.(()=>{});}catch{}}else if(unlocked)unlock(false).then(ok=>{if(!ok&&visible&&ctx&&ctx.state!=='running')stale=true;});}
   return Object.freeze({unlock,attemptAutoplay,requiresGesture:()=>prefs.music&&prefs.musicVolume>0&&status!=='unsupported'&&!!ctx&&ctx.state!=='running',isPlaying:()=>!!music&&active(),configure,play,setVisible,setPurring:value=>{purring=!!value;gains();},context:()=>ctx,output:name=>buses?.[name]||null,whenReady:()=>loading||Promise.resolve(),getStatus:()=>status});
  }
  root.NyangAudio=Object.freeze({create,preferences,synthesize,synthesizePurr,effects:Object.freeze(Object.keys(durations))});
@@ -122,7 +127,7 @@ function closeAudioSettings(){if(!$('#audioSettings').open)return;$('#audioSetti
 function initGameAudio(){
  state.audio=NyangAudio.preferences(state.audio,state);state.sound=state.audio.effects;state.purrSound=state.audio.purr;
  gameAudio=NyangAudio.create({onchange:()=>{renderAudioSettings();window.NyangBoot?.audioChanged();}});gameAudio.configure(state.audio,state.sleeping);gameAudio.setVisible(document.visibilityState!=='hidden');
- const unlock=()=>{if(window.NyangBoot&&!window.NyangBoot.getState().entered)return;return gameAudio.unlock();};document.addEventListener('pointerdown',unlock,{capture:true,passive:true});document.addEventListener('keydown',e=>{if(!e.repeat&&!e.metaKey&&!e.ctrlKey)unlock();},{capture:true});document.addEventListener('click',unlock,{capture:true,passive:true});
+ const unlock=()=>{if(window.NyangBoot&&!window.NyangBoot.getState().entered)return;return gameAudio.unlock();};document.addEventListener('pointerdown',unlock,{capture:true,passive:true});document.addEventListener('keydown',e=>{if(!e.repeat&&!e.metaKey&&!e.ctrlKey)unlock();},{capture:true});document.addEventListener('click',unlock,{capture:true,passive:true});for(const type of ['touchend','pointerup'])document.addEventListener(type,unlock,{capture:true,passive:true});
  for(const [id,key] of [['musicToggle','music'],['effectsToggle','effects'],['purrToggle','purr']])$('#'+id).addEventListener('click',()=>{if(key==='purr'){setPurrEnabled(!purrEnabled());save();return;}state.audio[key]=!state.audio[key];state.sound=state.audio.effects;state.purrSound=state.audio.purr;if(!state.purrSound)stopPurr();syncGameAudio();save();gameAudio.unlock();if(key==='effects'&&state.sound)sound('sparkle');});
  for(const [id,key] of [['musicVolume','musicVolume'],['effectsVolume','effectsVolume'],['purrVolume','purrVolume']])$('#'+id).addEventListener('input',e=>{state.audio[key]=Number(e.target.value)/100;if(key==='purrVolume'&&state.audio.purrVolume===0)stopPurr();syncGameAudio();save();});
  // v103: reset the selected cat's level (asks for a second tap within 4 s).

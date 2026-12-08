@@ -22,14 +22,14 @@ export function createPlayProp(kind){
  if(kind==='yarn'){const obj=objectModel('yarn','#dca5a0');g.add(obj);obj.position.y=-.24;return g;}
  return objectModel(kind);
 }
-export function createPlaySet(kind,level=1,decor={},lookup=()=>null){
+export function createPlaySet(kind,level=1,decor={},lookup=()=>null,options={}){
  const root=group(),props=group(root),effects=group(root),detail={root,props,effects,kind,cat:null,water:null,ripples:[],swimmers:[],scenery:[]};root.name='play-set-'+kind;
  if(kind==='tetris'){
   softBox(root,'#b8c4a9',0,0,-.45,10.65,20.65,.50,.15);box(root,'#e6eadf',0,0,-.14,10.15,20.15,.08);
   for(let i=0;i<=10;i++)box(root,'#d3dcc9',i-5,0,-.075,.014,20,.008);for(let j=0;j<=20;j++)box(root,'#d3dcc9',0,j-10,-.075,10,.014,.008);return detail;
  }
  if(kind==='maze'){
-  softBox(root,'#dccbb0',0,-.13,0,6.0,.20,6.0,.06);detail.floor=group(root);detail.entities=group(root);for(let i=0;i<49;i++)softBox(root,i%2?'#f4e9d2':'#efe3c9',(i%7-3)*.8,.015,(Math.floor(i/7)-3)*.8,.77,.06,.77,.015);return detail;
+  const n=options.size||7,step=5.6/n,mid=(n-1)/2;detail.size=n;detail.step=step;softBox(root,'#dccbb0',0,-.13,0,6.0,.20,6.0,.06);detail.floor=group(root);detail.entities=group(root);for(let i=0;i<n*n;i++)softBox(root,i%2?'#f4e9d2':'#efe3c9',(i%n-mid)*step,.015,(Math.floor(i/n)-mid)*step,step*.96,.06,step*.96,.015);return detail;
  }
  if(kind==='sequence'){
   const platform=cyl(root,'#dfd3ba',0,-.06,0,1.18,1.22,.12,32);platform.scale.z=.7;contactShadow(root,.65,.45,.28);const cat=createCat(level,decor,lookup);cat.scale.setScalar(.95);cat.rotation.y=.12;root.add(cat);detail.cat=cat;return detail;
