@@ -51,7 +51,7 @@ for(const id of ['meru','jjujju','kong'])for(const pose of ['stand','sleep','lie
  for(const [kind,key]of [['water',"'water'"],['sniffHouse',"'bed'"],['sniffTower',"'furniture'"]])assert.match(plan,new RegExp(kind+"'\\)\\{e\\.goal=pick\\([^,]+,"+key),`${kind} touches only its own object`);
  assert.match(plan,/fits\(pt,camYaw\(pt\),'roll'\)/,'rugRoll checks the rolling dog');
  assert.match(plan,/fits\(q,y,'sniff'\)/,'wander checks the dog body');
- assert.match(src('index.html'),/name="nyang-build" content="128"/);
+ assert.ok(Number(src('index.html').match(/name="nyang-build" content="(\d+)"/)[1])>=128);
  assert.match(scene,/dogs3d\.js\?v=128/);
 }
 console.log('dog furniture tests passed');

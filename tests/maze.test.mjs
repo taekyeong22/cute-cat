@@ -37,4 +37,25 @@ assert.equal(createPlaySet('maze').size,7,'The default board is unchanged');
 const play=fs.readFileSync(new URL('../dist/play3d.js',import.meta.url),'utf8');assert.match(play,/kind==='maze'\?\{size:Math\.round\(Math\.sqrt\(/);assert(!/i%7-3/.test(play),'No 7×7 positions are hard-coded');
 // Phones: double-tapping the arrows must not zoom the page.
 const css=fs.readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');assert.match(css,/\.maze-controls button\{[^}]*touch-action:manipulation/);assert.match(css,/\.cat-maze,\.maze-controls\{touch-action:manipulation\}/);
-console.log('Passed: 11×11 maze with two loops, house at the farthest dead end, dead-end fish off the way home, 75 s, sized 3D board, no double-tap zoom.');
+// v129: a step updates the cells in place. Rebuilding them (innerHTML) removed the 3D canvas for a frame and let the
+// emoji rows grow, so on phones the board — and the 3D camera fitted to it — flickered bigger and back on every step.
+{
+ const els=new Map(),el=id=>{if(!els.has(id))els.set(id,{id,style:{},dataset:{},textContent:'',children:[],listeners:{},rebuilds:0,
+  addEventListener(t,f){this.listeners[t]=f;},focus(){},click(){this.listeners.click?.();},
+  insertAdjacentHTML(where,html){for(const m of html.matchAll(/<span class="([^"]*)"><\/span>/g)){const cls=new Set(m[1].split(' '));this.children.push({dataset:{},textContent:'',classList:{toggle:(c,on)=>on?cls.add(c):cls.delete(c),contains:c=>cls.has(c)}});}},
+  querySelectorAll(){return this.children;}});return els.get(id);};
+ const maze=el('#catMaze');Object.defineProperty(maze,'innerHTML',{set(v){this.rebuilds++;this.children=[];},get(){return '';}});
+ el('#catMaze').children.unshift({canvas:true,dataset:{},classList:{toggle(){},contains:()=>false}});
+ const body=el('#modalBody');let bodyHtml='';Object.defineProperty(body,'innerHTML',{set(v){bodyHtml=v;},get(){return bodyHtml;}});
+ const session={timers:[]},ctx=vm.createContext({Math,MINI_GAMES:[],Date,miniSession:session,$:id=>el(id),sound(){},finishMiniGame(){},setInterval:()=>0,document:{addEventListener(){}}});
+ vm.runInContext(src,ctx);vm.runInContext('startMazeGame()',ctx);
+ const cells=()=>maze.children.filter(c=>!c.canvas),first=cells();
+ assert.equal(first.length,121,'One cell per maze square');assert.equal(maze.children[0].canvas,true,'The 3D canvas is kept');
+ for(const id of ['#mazeRight','#mazeDown','#mazeLeft','#mazeUp','#mazeRight','#mazeDown'])el(id).click();
+ assert.equal(maze.rebuilds,0,'Moving never rebuilds the board');assert.equal(maze.children[0].canvas,true,'The 3D canvas stays on the board');
+ assert(cells().every((c,i)=>c===first[i]),'The same cell nodes are reused');
+ assert.equal(cells().filter(c=>c.classList.contains('maze-player')).length,1,'Exactly one player cell');
+ assert.equal(cells().filter(c=>c.dataset.mazeKind==='cat').length,1);assert.equal(cells().filter(c=>c.dataset.mazeKind==='home').length,1);
+ assert.match(css,/\.maze-cell\{[^}]*line-height:1;min-width:0;min-height:0;overflow:hidden/,'An emoji cannot make its row taller than the cell');
+}
+console.log('Passed: 11×11 maze with two loops, house at the farthest dead end, dead-end fish off the way home, 75 s, sized 3D board, no double-tap zoom, no board flicker on a step.');
