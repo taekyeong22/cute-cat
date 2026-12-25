@@ -1,0 +1,57 @@
+// v130 room light: day/night looks, sleep dimming, slow-phone steps and how scene3d.js drives them.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as T from '../dist/vendor/three.module.js';
+import {LOOKS,QUALITY,roomLook,addLights,updateRoomLight,unlit,createFrameWatch,lightQuality,lowerQuality,softRenderer} from '../dist/room-light3d.js';
+const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
+// --- looks -------------------------------------------------------------------------------------------
+{
+ const day=roomLook({clear:true}),rain=roomLook(),night=roomLook({night:true,clear:true}),nap=roomLook({clear:true,dim:.55}),asleep=roomLook({night:true,clear:true,dim:.55});
+ assert(day.beamI>0,'A clear day has a sunbeam');assert.equal(rain.beamI,0,'Rain has no sunbeam');assert(rain.hemi+rain.sunI>.8*(day.hemi+day.sunI),'A rainy day stays bright');
+ assert(night.hemi+night.sunI<.6*(day.hemi+day.sunI),'Night is darker than day');assert.equal(day.warmI,0);assert(night.warmI>0,'Warm lights belong to the night');
+ assert(nap.hemi<.7*day.hemi,'The room dims while every cat sleeps');assert(asleep.hemi<night.hemi&&asleep.hemi>.7*night.hemi,'A sleeping night dims a little and stays readable');
+ assert.equal(LOOKS.day.hemi,1.95,'Asking for a look leaves the originals alone');
+}
+// --- lights in the room and in the other scenes ------------------------------------------------------
+{
+ const scene=new T.Scene();addLights(scene,true,true);const L=scene.userData.light,dirs=scene.children.filter(o=>o.isDirectionalLight),count=scene.children.length;
+ // The window mask in the shader is tied to "third light, second shadow": sun, beam, fill.
+ assert.equal(dirs.length,3);assert(L.d.castShadow&&L.beam.castShadow&&!L.fill.castShadow);assert(dirs.indexOf(L.d)<dirs.indexOf(L.beam));
+ const fire=new T.Vector3(-3,1,-1),tree=new T.Vector3(1,1.7,0);
+ updateRoomLight(scene,{night:false,clear:true,dim:1});assert(L.beam.intensity>0&&L.warm.every(p=>p.intensity===0),'By day only the sun works');
+ updateRoomLight(scene,{night:true,clear:false,dim:1,fire,tree});assert.equal(L.beam.intensity,0);assert(L.warm.every(p=>p.intensity>0));assert.deepEqual(L.warm[1].position.toArray(),fire.toArray());assert.deepEqual(L.warm[2].position.toArray(),tree.toArray());
+ const shared=L.warm[0].intensity;updateRoomLight(scene,{night:true,clear:false,dim:1});assert.deepEqual(L.warm.slice(1).map(p=>p.intensity),[0,0]);assert(L.warm[0].intensity>shared,'A room without a fire or tree gets a brighter lamp glow');
+ assert.equal(scene.children.length,count,'Dusk adds and removes no lights, so materials are not rebuilt');
+ const small=new T.Scene();addLights(small,true);assert.equal(small.children.filter(o=>o.isDirectionalLight).length,2,'Close-ups have no window beam');updateRoomLight(small,{night:true});assert.equal(small.userData.light.look.warmI,0,'Close-ups keep daylight');
+}
+// --- the view outside the window ---------------------------------------------------------------------
+{
+ const shared=new T.MeshStandardMaterial({color:'#b7d6dd'}),g=new T.Group(),a=new T.Mesh(new T.BoxGeometry(),shared);a.castShadow=true;g.add(a);unlit(g);assert(a.material.isMeshBasicMaterial&&!a.castShadow);assert.equal(shared.color.getHexString(),'b7d6dd','The shared room material is untouched');
+}
+// --- slow phones -------------------------------------------------------------------------------------
+{
+ const run=(ms,n)=>{const w=createFrameWatch();let sum=0;for(let i=0;i<n;i++)sum+=w(typeof ms==='function'?ms(i):ms);return sum;};
+ assert.equal(run(33,1000),0,'30 frames a second is fine');assert.equal(run(66,44),1,'15 frames a second steps down once');assert.equal(run(120,44),2,'A very slow phone steps down twice');
+ assert.equal(run(i=>i%6?33:700,1000),0,'Single hitches do not lower the picture');
+ const w=createFrameWatch();for(let i=0;i<43;i++)w(66);assert.equal(w(5000),0);assert.equal(w(66),0,'Coming back from a hidden tab starts over');
+}
+// --- the renderer wrapper: plain drawing, painted contact shadows and glowing parts --------------------
+{
+ assert.equal(lightQuality(),QUALITY.length-1);
+ const shown=[],r={shadowMap:{},extensions:{has:()=>false},ratio:2,getPixelRatio(){return this.ratio;},setPixelRatio(v){this.ratio=v;},getRenderTarget:()=>null,render(scene){shown.push(scene.getObjectByName('soft-contact-shadow').visible);}};
+ softRenderer(r);const scene=new T.Scene();addLights(scene);const spot=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial());spot.name='soft-contact-shadow';
+ const bulb=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:'#ffffff',emissive:'#ffffff',emissiveIntensity:.7})),wall=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:'#ffffff'}));scene.add(spot,bulb,wall);
+ r.render(scene,new T.OrthographicCamera());r.render(scene,new T.OrthographicCamera());
+ assert.equal(lightQuality(),0,'Without float buffers the game draws plainly instead of failing');assert.deepEqual(shown,[true,true],'Plain drawing keeps the painted contact shadow');assert.equal(r.ratio,QUALITY[0].ratio);
+ assert(Math.abs(bulb.material.color.r-.3)<1e-6,'A glowing part is toned down exactly once');assert.equal(wall.material.color.r,1);assert.equal(lowerQuality(),0,'Quality never goes below plain drawing');
+}
+// --- wiring --------------------------------------------------------------------------------------------
+{
+ const scene=src('scene3d.js'),html=src('index.html'),version=scene.match(/room-light3d\.js\?v=(\d+)/)?.[1];
+ assert(version,'scene3d.js loads the light module');assert(Number(html.match(/name="nyang-build" content="(\d+)"/)[1])>=130);
+ assert.match(scene,/return softRenderer\(r\);/);assert.match(scene,/registerCompanion\(\);lightRoom\(\);/,'The light follows the room every frame');assert.match(scene,/unlit\(sky\);/);
+ assert.match(scene,/if\(roomSky\.night\)globalThis\.nyangRoomDim=/,'Fairy lights and the fire glow at night');
+ // The mask in the shader must match the window built in the room.
+ assert.match(scene,/group\(world,-2\.65,2\.07,-3\.37\)/);assert.match(src('room-light3d.js'),/WINDOW=\{x:-2\.65,y:2\.1,z:-3\.37/);
+}
+console.log('Room light checks passed');

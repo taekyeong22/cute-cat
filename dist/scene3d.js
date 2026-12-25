@@ -1,6 +1,7 @@
 import {initServingGraphics} from './serving3d.js?v=118';
 import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,restSurface,placeOnRestSurface,placeOnGround,catContactBounds} from './rest-surfaces.js?v=111';
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
+import {addLights,softRenderer,updateRoomLight,unlit,createFrameWatch,lowerQuality,lightQuality} from './room-light3d.js?v=130';
 import {initPlayGraphics} from './play3d.js?v=127';
 import {buildWindow,buildWallShelf,SILL_FALLBACK,WALL_SHELF_FALLBACK} from './nooks3d.js?v=125';
 import {T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=117';
@@ -39,7 +40,7 @@ function roomHidingContext(cat,{narrow=false}={}){
  return{spots:roomHidingSpots(objects,{from,viewer:camera.position.toArray(),radius,navigation:roomPaths,bounds,pathOptions}),bounds,radius,pathOptions};
 }
 function placeCentralRug(model){const l=familyRoomLayout(),preferred=[l.x+(familyCount()>1?.2:0),1.05],rects=floorObstacles().filter(r=>!r.key.startsWith('toilet:')),candidates=[];for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++)candidates.push([preferred[0]+i*.1,preferred[1]+j*.1]);candidates.sort((a,b)=>Math.hypot(a[0]-preferred[0],a[1]-preferred[1])-Math.hypot(b[0]-preferred[0],b[1]-preferred[1]));const center=candidates.find(([x,z])=>x-1.8>l.x-l.width/2&&x+1.8<l.x+l.width/2&&z-1.4>l.z-l.depth/2&&z+1.4<l.z+l.depth/2&&!rects.some(r=>{const dx=x-Math.max(r.minX,Math.min(r.maxX,x)),dz=z-Math.max(r.minZ,Math.min(r.maxZ,z));return(dx/1.82)**2+(dz/1.40)**2<1;}))||preferred;model.position.set(center[0],0,center[1]);targets.rug=[center[0],0,center[1]];}
-let toiletModels={},bowlModels={},foodGroups=new Map(),shelfModel=null,wallShelfModel=null,waterBowlModel=null,shelfClimb=null,bedModel,furnitureModel,secondBedModel=null,secondTowerModel=null,secondWasteGroup=null,secondWasteSignature='',activeRestModel=null,groundSurfaces=[],wasteGroup,sky,weatherParticles,lampLight,ambient,sun,windowSill,yarnModel,toyModel,cushionModel,curtains=[],hotspots=[],viewControls,cutaway={left:[],back:[]};
+let toiletModels={},bowlModels={},foodGroups=new Map(),shelfModel=null,wallShelfModel=null,waterBowlModel=null,shelfClimb=null,bedModel,furnitureModel,secondBedModel=null,secondTowerModel=null,secondWasteGroup=null,secondWasteSignature='',activeRestModel=null,groundSurfaces=[],wasteGroup,sky,weatherParticles,lampLight,windowSill,yarnModel,toyModel,cushionModel,curtains=[],hotspots=[],viewControls,cutaway={left:[],back:[]};
 const cursor=new T.Vector2(),ray=new T.Raycaster();let catPosition=new T.Vector3(...targets.home);const catActors=new Map();
 const carryHint=document.createElement('div');carryHint.id='carryHint';carryHint.hidden=true;room.append(carryHint);const waterSupply=document.querySelector('#waterSupply');
 const hint=document.createElement('div');hint.className='room-object-hint';hint.setAttribute('aria-hidden','true');room.append(hint);
@@ -48,17 +49,10 @@ const hotspotLayer=document.createElement('div');hotspotLayer.className='room-ho
 
 export function makeRenderer({shadows=false,alpha=true}={}){
  const r=new T.WebGLRenderer({antialias:true,alpha,powerPreference:'high-performance'});
- r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.outputColorSpace=T.SRGBColorSpace;
- r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.02;
- r.shadowMap.enabled=shadows;r.shadowMap.type=T.PCFSoftShadowMap;
- return r;
+ r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.outputColorSpace=T.SRGBColorSpace;r.shadowMap.enabled=shadows;
+ return softRenderer(r);
 }
-export function lightScene(s,shadows=false){
- const a=new T.HemisphereLight('#fff9e8','#a3aa98',1.45);s.add(a);
- const d=new T.DirectionalLight('#fff1d9',2.35);d.position.set(-3,8,6);d.castShadow=shadows;
- if(shadows){d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:28});d.shadow.bias=-.0005;d.shadow.normalBias=.018;d.shadow.radius=3;}
- s.add(d);const fill=new T.DirectionalLight('#dae9f1',.80);fill.position.set(5,3,-4);s.add(fill);return {ambient:a,sun:d};
-}
+export const lightScene=addLights;
 export function clearGroup(g){
  if(!g)return;g.userData.cat?.bathVisual?.dispose();g.traverse(n=>{if(n.isMesh&&!n.geometry.userData.shared)n.geometry.dispose();});g.removeFromParent();
 }
@@ -167,10 +161,10 @@ function buildRoom(d){
  box(world,'#c4b598',cx,.15,-3.34,width-.3,.23,.13);box(world,'#c4b598',-4.98,.15,cz,.13,.23,depth-.35);
  box(world,'#e9deca',cx,3.66,-3.50,width,.15,.25);box(world,'#e9deca',-5.1,3.66,cz,.25,.15,depth-.05);
  for(const piece of [...cutaway.left,...cutaway.back]){const side=piece===cutaway.left[0],s=piece.scale,o=piece.position,m=wallPatternMaterial(wallItem,'#'+piece.material.color.getHexString(),side?[s.z,s.y]:[s.x,s.y],side?[-(o.z+s.z/2),o.y-s.y/2]:[o.x-s.x/2,o.y-s.y/2]);if(m)piece.material=m;}
- decorTargets.wall=[...cutaway.left,...cutaway.back];
+ decorTargets.wall=[...cutaway.left,...cutaway.back];for(const wall of decorTargets.wall)wall.castShadow=false;
  const windowGroup=group(world,-2.65,2.07,-3.37);
  // v125: the frame, sill and trims follow the bought 창틀 item (nooks3d.js); the sill seat keeps its place.
- const windowParts=buildWindow(windowGroup,decorItem(d.sill)||SILL_FALLBACK),windowFrame=windowParts.frame;cutaway.back.push(windowFrame);
+ const windowParts=buildWindow(windowGroup,decorItem(d.sill)||SILL_FALLBACK),windowFrame=windowParts.frame;cutaway.back.push(windowFrame);windowFrame.traverse(o=>{if(o.isMesh)o.castShadow=false;});
  sky=windowParts.sky;windowSill=windowParts.sill;register(windowGroup,'window','창문 전체 · 창가에서 바깥 구경하기');
  const curtain=decorItem(d.curtain);addCurtain(-3.79,curtain);addCurtain(-1.51,curtain);
  const rod=cyl(world,'#a08c6f',-2.65,3.33,-2.92,.035,.035,2.85,8);rod.rotation.z=Math.PI/2;
@@ -206,6 +200,17 @@ function buildRoom(d){
  buildHearth(shelf);
  decorTargets.ornament=[ornament(decorItem(d.ornament))];Object.assign(decorTargets,{bed:[bedModel,secondBedModel],furniture:[furnitureModel,secondTowerModel],cushion:[cushionModel],shelf:[shelfModel],toy:[toyModel],curtain:curtains,sill:[windowGroup],wallshelf:[wallShelfModel]});placeCentralRug(rugModel);roomPaths.clear();for(const[slot,objects]of Object.entries(decorTargets))for(const[index,obj]of objects.entries())if(obj){obj.userData.decorSlot=slot;obj.userData.decorIndex=slot==='curtain'?0:index;}weatherSignature='';roomPlayGraphics.setProps(playProps);resize();applyRoomCamera(viewControls.value);
 }
+let roomSky={night:false,clear:false};
+// v130: the room follows the sky outside its window: sunbeam on clear days, warm lights at night.
+// nyangRoomDim below 1 also tells the fireplace and the fairy lights (models3d.js) to glow as in the dark.
+const NIGHT_BACK=new T.Color('#34314f'),firePoint=new T.Vector3(),treePoint=new T.Vector3();
+function lightRoom(){
+ const dim=globalThis.nyangRoomDim||1,lamp=decorTargets.lamp?.[0],kind=decorItem((previewDecor||state.decor).lamp)?.kind;
+ updateRoomLight(scene,{...roomSky,dim,centerX:familyRoomLayout().x,fire:hearthFront&&shelfModel?shelfModel.localToWorld(firePoint.set(0,1,1.7)):null,tree:lamp&&kind==='xmastree'?treePoint.set(lamp.position.x+.5,1.7,lamp.position.z+1.6):null});
+ renderer.setClearColor(NIGHT_BACK,roomSky.night?1:0);// by day the page's cream shows behind the room
+ if(roomSky.night)globalThis.nyangRoomDim=Math.min(dim,.99);
+}
+const slowFrames=createFrameWatch();
 function buildWeather(){
  const snapshot=usableWeather()?weatherSnapshot:null,info=snapshot?weatherCodeInfo(snapshot.code):{key:'unknown'},day=snapshot?snapshot.isDay:new Date().getHours()>=6&&new Date().getHours()<18;
  const sig=info.key+day;if(weatherSignature===sig)return;weatherSignature=sig;
@@ -219,7 +224,9 @@ function buildWeather(){
  else if(!cloudy){if(day){ball(sky,'#f4d18d',.53,.46,.04,.2,.2,.04);for(let i=0;i<8;i++){const a=i*Math.PI/4;const b=box(sky,'#e9d099',.53+Math.cos(a)*.29,.46+Math.sin(a)*.29,.04,.065,.025,.02);b.rotation.z=a;}}
  else{const s=star(sky,'#eddfba',.16);s.position.set(.53,.45,.04);for(const [x,y] of [[-.7,.65],[-.5,.1],[.22,.72]])ball(sky,'#e8e4cb',x,y,.04,.025);}}
  if(['partly','cloudy','rain','snow','storm','fog'].includes(info.key))for(const [x,y] of [[-.4,.45],[.5,.15]])for(let i=0;i<3;i++)ball(sky,night?'#8895a7':'#e1e6dc',x+(i-1)*.17,y+(i===1?.08:0),.08,.2,.12,.055);
+ roomSky={night,clear:['clear','partly'].includes(info.key)};
  weatherParticles=group(sky);if(['rain','snow','storm'].includes(info.key))for(let i=0;i<18;i++){const x=-.95+((i*17)%19)/10,y=-.75+((i*7)%15)/10;if(info.key==='snow')ball(weatherParticles,'#f6f6e8',x,y,.12,.025);else{const p=box(weatherParticles,'#86a9b8',x,y,.12,.018,.11,.02);p.rotation.z=-.2;}}
+ unlit(sky);
 }
 function updateFood(){for(const [id,food]of foodGroups)drawBowlFood(food,mealInBowl(id));}
 function drawBowlFood(foodGroup,meal){
@@ -443,7 +450,7 @@ function updateCat(d,t,dt){
  const actor=ids.map(getCatActor).find(c=>(c.userData.pose===key||(c.userData.pose==='shared-play'&&c.userData.motionKind===key))&&!c.userData.walking&&c.userData.interactionReady);const away=actor&&model?(model.userData.playRest?.position||model.position).clone().sub(actor.position).setY(0).normalize():null;animateRoomToy(model,kind,t,!!actor&&!reduced,away);}
  for(const [key,model]of [['furniture',furnitureModel],['tower2',secondTowerModel]])animateCatWheel(model,dt,!reduced&&ids.some(id=>{const c=getCatActor(id);return c.userData.pose==='wheel'&&c.userData.motionKind===key&&!c.userData.walking&&c.userData.interactionReady;}));
  roomCat=getCatActor(activeCatId());catPosition=roomCat.userData.logicalPosition;activeRestModel=roomCat.userData.restModel;registerCat();
- const lampPoint=roomPlayGraphics.lightPosition();if(lampPoint)lampLight.position.copy(lampPoint);lampLight.intensity=ids.some(id=>familyCat(id).sleeping)&&decorItem(d.lamp)?.kind!=='none'?6:0;const dim=ids.every(id=>familyCat(id).sleeping)?.55:1;globalThis.nyangRoomDim=dim;ambient.intensity=1.45*dim;sun.intensity=2.35*dim;
+ const lampPoint=roomPlayGraphics.lightPosition();if(lampPoint)lampLight.position.copy(lampPoint);lampLight.intensity=ids.some(id=>familyCat(id).sleeping)&&decorItem(d.lamp)?.kind!=='none'?6:0;const dim=ids.every(id=>familyCat(id).sleeping)?.55:1;globalThis.nyangRoomDim=dim;
 }
 let catHotspot=null,familyHotspot=null;
 function familyModels(){return{bed:bedModel,furniture:furnitureModel,cushion:cushionModel,bed2:secondBedModel,tower2:secondTowerModel,window:windowSill,yarn:yarnModel,toy:toyModel,shelf:shelfModel,wallShelf:wallShelfModel,toilets:toiletModels,actors:Array.from(catActors.values())};}
@@ -455,10 +462,10 @@ function updateHotspots(){const r=room.getBoundingClientRect();for(const {obj,bu
 function speechPosition(){if(!roomCat||!camera||document.querySelector('#speech').hidden)return;const point=roomCat.userData.cat.head.getWorldPosition(new T.Vector3());point.y+=.67*roomCat.scale.y;const p=projectPoint(point,camera,renderer.domElement),r=room.getBoundingClientRect(),el=document.querySelector('#speech'),half=Math.min(el.offsetWidth,r.width-24)/2,x=Math.max(12+half,Math.min(r.width-12-half,p.x-r.left));el.style.left=`${x}px`;el.style.top=`${Math.max(8,Math.min(r.height-65,p.y-r.top-el.offsetHeight-15))}px`;el.style.setProperty('--bubble-tail',`${Math.max(12,Math.min(el.offsetWidth-18,p.x-r.left-x+half))}px`);}
 function applyRoomCamera(view){const pose=roomCameraPose(view),layout=familyRoomLayout(),offset=new T.Vector3(layout.x,0,layout.z-.05);camera.position.fromArray(pose.position).add(offset);camera.lookAt(new T.Vector3(...pose.target).add(offset));camera.zoom=view.zoom;camera.updateProjectionMatrix();camera.updateMatrixWorld();}
 function resize(){if(!renderer)return;const w=room.clientWidth,h=room.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);const aspect=w/h,height=Math.max(8.3,13.3/aspect)*familyRoomLayout().viewScale;camera.left=-height*aspect/2;camera.right=height*aspect/2;camera.top=height/2;camera.bottom=-height/2;camera.updateProjectionMatrix();}
-function animate(ms){requestAnimationFrame(animate);if(ms-last<(reduced?100:22)||document.hidden)return;const dt=Math.min(.06,(ms-last)/1000||.033);last=ms;const t=ms/1000;
+function animate(ms){requestAnimationFrame(animate);if(ms-last<(reduced?100:22)||document.hidden)return;if(!reduced){const steps=slowFrames(ms-last);if(steps)lowerQuality(steps);}const dt=Math.min(.06,(ms-last)/1000||.033);last=ms;const t=ms/1000;
  const d=previewDecor||state.decor,signature=JSON.stringify(decorExtraAppearance())+familyCount()+JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k])=>!['head','neck','back','outfit','fur','face'].includes(k))));
  if(signature!==decorSignature){catHotspot=null;familyHotspot=null;buildRoom(d);if(roomCat){registerCat();}decorSignature=signature;}
- buildWeather();updateFood();updateRoomWater();updateWaste(dt);familyGraphics.prepare(familyModels(),groundSurfaces);dogGraphics?.update(dt,t);updateCat(d,t,dt);dogGraphics?.afterCats(reduced?0:t);registerCompanion();
+ buildWeather();updateFood();updateRoomWater();updateWaste(dt);familyGraphics.prepare(familyModels(),groundSurfaces);dogGraphics?.update(dt,t);updateCat(d,t,dt);dogGraphics?.afterCats(reduced?0:t);registerCompanion();lightRoom();
  if(weatherParticles&&!reduced)weatherParticles.children.forEach((m,i)=>{m.position.y-=dt*(weatherSignature.startsWith('snow')?.14:.7);if(m.position.y<-.84)m.position.y=.77;});
  for(const [i,g] of curtains.entries())g.rotation.z=reduced?0:Math.sin(t*.7+i)*.007;
  const view=viewControls.value;for(const wall of cutaway.left)wall.visible=Math.sin(view.yaw)*Math.cos(view.pitch)*15> -4.85;for(const wall of cutaway.back)wall.visible=Math.cos(view.yaw)*Math.cos(view.pitch)*15> -3.29;
@@ -468,7 +475,7 @@ function updateFamilyNames(){for(const id of foodGroups.keys()){const action=id=
 function objectVisible(obj){for(let n=obj;n;n=n.parent)if(!n.visible)return false;return true;}
 function pickObject(e){const r=renderer.domElement.getBoundingClientRect();cursor.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(cursor,camera);for(const hit of ray.intersectObjects([world,roomCat,familyGraphics?.cat].filter(Boolean),true)){if(!objectVisible(hit.object))continue;let obj=hit.object;while(obj&&!obj.userData.action&&!($('#decorStudio').open&&obj.userData.decorSlot))obj=obj.parent;if(obj)return obj;}return null;}
 function init(){
- try{renderer=makeRenderer({shadows:true});scene=new T.Scene();camera=new T.OrthographicCamera(-6,6,4,-4,.1,60);camera.position.set(8,7.5,11);camera.lookAt(0,1.25,0);({ambient,sun}=lightScene(scene,true));
+ try{renderer=makeRenderer({shadows:true});scene=new T.Scene();camera=new T.OrthographicCamera(-6,6,4,-4,.1,60);camera.position.set(8,7.5,11);camera.lookAt(0,1.25,0);lightScene(scene,true,true);
   renderer.domElement.className='room-canvas';renderer.domElement.setAttribute('aria-label','로우폴리 3D 고양이와 작은 방');renderer.domElement.setAttribute('role','img');room.prepend(renderer.domElement);
   document.body.classList.add('lowpoly-ready');document.querySelector('.room-art').setAttribute('aria-hidden','true');document.querySelectorAll('.room-art [tabindex]').forEach(n=>n.tabIndex=-1);
   renderer.domElement.addEventListener('pointermove',e=>{if(viewControls?.dragging){hint.classList.remove('visible');return;}const obj=pickObject(e);hovered=obj;if(obj)showHint(obj,obj.userData.label);else hint.classList.remove('visible');});
@@ -480,7 +487,7 @@ function init(){
   hotspotLayer.style.pointerEvents='none';new ResizeObserver(resize).observe(room);resize();positionRoomSpeech=speechPosition;
   initCloseups({makeRenderer,lightScene,projectPoint,projectBounds,clearGroup});initServingGraphics({makeRenderer,lightScene,projectPoint,projectBounds,clearGroup});initGraphics({makeRenderer,lightScene,clearGroup});initPlayGraphics({makeRenderer,lightScene,clearGroup});
   const bounds=obj=>obj?new T.Box3().setFromObject(obj).clone():null;
-  window.nyang3d={isCatMoving:id=>!!(catActors.get(id)?.userData.walking||catActors.get(id)?.userData.interactionPending),catState:id=>{const u=catActors.get(id)?.userData;return u?{walking:!!u.walking,pending:!!u.interactionPending,climbing:!!(u.ascent&&u.ascent.phase!=='done'||u.descent),ascending:!!(u.ascent&&u.ascent.phase!=='done'),ascentPhase:u.ascent?.phase||null,descending:!!u.descent,supported:!!u.restModel,pose:u.pose,play:u.playPose}:null;},get dog(){return dogGraphics?.debug()||null;},get room(){return {ready:true,water:bounds(waterBowlModel),shelf:bounds(shelfModel),companion:familyGraphics?.debug(),family:state.family?.cats.map(c=>({id:c.id,name:familyCat(c.id).name,level:growthProgress(familyCat(c.id)).level,sleeping:familyCat(c.id).sleeping,rest:familyCat(c.id).familyRest})),play:roomPlayGraphics?.debug(),objects:hotspots.map(({obj,button})=>({action:obj.userData.action,label:button.getAttribute('aria-label'),visible:objectVisible(obj),bounds:button.getBoundingClientRect().toJSON()})),cat:roomCat?.position.toArray(),feet:roomCat?.userData.cat.feet.map(bounds),sill:bounds(windowSill),yarn:bounds(yarnModel),yarnBall:bounds(yarnModel?.children[0]),torso:bounds(roomCat?.userData.cat.quad?.root.visible?roomCat.userData.cat.quad.body:roomCat?.userData.cat.torso),cushion:bounds(cushionModel),support:restBounds(activeRestModel),contact:roomCat?catContactBounds(roomCat):null,bed:bounds(bedModel),furniture:bounds(furnitureModel),view:viewControls?.value,appearance:roomCat?{fur:roomCat.userData.cat.coat.id,outfit:roomCat.userData.cat.outfit.userData.kind}:null,cutaway:{left:cutaway.left.every(n=>!n.visible),back:cutaway.back.every(n=>!n.visible)},level:levels(),sleeping:state.sleeping};}};
+  window.nyang3d={get light(){return {quality:lightQuality(),...roomSky,dim:globalThis.nyangRoomDim};},isCatMoving:id=>!!(catActors.get(id)?.userData.walking||catActors.get(id)?.userData.interactionPending),catState:id=>{const u=catActors.get(id)?.userData;return u?{walking:!!u.walking,pending:!!u.interactionPending,climbing:!!(u.ascent&&u.ascent.phase!=='done'||u.descent),ascending:!!(u.ascent&&u.ascent.phase!=='done'),ascentPhase:u.ascent?.phase||null,descending:!!u.descent,supported:!!u.restModel,pose:u.pose,play:u.playPose}:null;},get dog(){return dogGraphics?.debug()||null;},get room(){return {ready:true,water:bounds(waterBowlModel),shelf:bounds(shelfModel),companion:familyGraphics?.debug(),family:state.family?.cats.map(c=>({id:c.id,name:familyCat(c.id).name,level:growthProgress(familyCat(c.id)).level,sleeping:familyCat(c.id).sleeping,rest:familyCat(c.id).familyRest})),play:roomPlayGraphics?.debug(),objects:hotspots.map(({obj,button})=>({action:obj.userData.action,label:button.getAttribute('aria-label'),visible:objectVisible(obj),bounds:button.getBoundingClientRect().toJSON()})),cat:roomCat?.position.toArray(),feet:roomCat?.userData.cat.feet.map(bounds),sill:bounds(windowSill),yarn:bounds(yarnModel),yarnBall:bounds(yarnModel?.children[0]),torso:bounds(roomCat?.userData.cat.quad?.root.visible?roomCat.userData.cat.quad.body:roomCat?.userData.cat.torso),cushion:bounds(cushionModel),support:restBounds(activeRestModel),contact:roomCat?catContactBounds(roomCat):null,bed:bounds(bedModel),furniture:bounds(furnitureModel),view:viewControls?.value,appearance:roomCat?{fur:roomCat.userData.cat.coat.id,outfit:roomCat.userData.cat.outfit.userData.kind}:null,cutaway:{left:cutaway.left.every(n=>!n.visible),back:cutaway.back.every(n=>!n.visible)},level:levels(),sleeping:state.sleeping};}};
   requestAnimationFrame(animate);
  }catch(error){window.NyangBoot?.fail('3D 방을 불러오지 못했어요. 다시 시도해 주세요.');console.error('3D scene could not start',error);document.body.classList.remove('lowpoly-ready');const status=document.createElement('p');status.className='render-error';status.textContent='3D 화면을 불러오지 못했어요. 브라우저를 업데이트한 뒤 새로고침해 주세요.';room.append(status);}
 }
