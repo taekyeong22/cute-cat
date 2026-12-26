@@ -1,5 +1,5 @@
 import {T,group,createCat,catGrowthProfile} from './models3d.js?v=117';
-import {applyPlayPose,resetCatPose} from './poses3d.js?v=126';
+import {applyPlayPose,resetCatPose} from './poses3d.js?v=131';
 import {createPlaySet,createPlayProp,createTetrisBlock} from './play-scenes3d.js?v=127';
 import {contactShadow} from './render-quality.js?v=92';
 

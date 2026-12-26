@@ -49,7 +49,7 @@ export function catMouthAnchor(cat){const c=cat.userData?.cat||cat;if(c.mouthAnc
  c.mouthAnchor=b.isEmpty()?new T.Vector3(0,-.24,.5):new T.Vector3(0,b.min.y+.004,b.max.z-.014);return c.mouthAnchor;}
 export function placeTongue(cat,{x=0,length=.095,tilt=.45}={}){const c=cat.userData?.cat||cat,m=catMouthAnchor(c),r=Math.max(0,length-.018);
  c.tongue.position.set(m.x+x,m.y-Math.cos(tilt)*r,m.z+Math.sin(tilt)*r);c.tongue.rotation.set(-tilt,0,0);c.tongue.scale.y=length;}
-export function resetCatPose(cat){const c=cat.userData.cat;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.wandGrab=null;c.rolling=false;c.yawnMouth.visible=false;c.grooming=null;c.tongue.visible=false;placeTongue(cat);if(!c.poseRest)return;c.quad.root.visible=false;c.torso.scale.copy(c.poseRest.torsoScale);c.outfit.scale.copy(c.poseRest.outfitScale);c.torso.visible=true;c.outfit.visible=true;c.tail.visible=true;c.head.position.copy(c.poseRest.head);c.head.scale.copy(c.poseRest.headScale);c.head.rotation.set(0,0,0);c.gearNeck.position.copy(c.poseRest.neck);c.gearBack.position.copy(c.poseRest.back);for(const [gear,scale] of [[c.gearNeck,c.poseRest.neckScale],[c.gearBack,c.poseRest.backScale]]){gear.rotation.set(0,0,0);gear.scale.copy(scale);}}
+export function resetCatPose(cat){const c=cat.userData.cat;c.tail.rotation.z=0;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.wandGrab=null;c.rolling=c.exactContact=false;c.yawnMouth.visible=false;c.grooming=null;c.tongue.visible=false;placeTongue(cat);if(!c.poseRest)return;c.quad.root.visible=false;c.torso.scale.copy(c.poseRest.torsoScale);c.outfit.scale.copy(c.poseRest.outfitScale);c.torso.visible=true;c.outfit.visible=true;c.tail.visible=true;c.head.position.copy(c.poseRest.head);c.head.scale.copy(c.poseRest.headScale);c.head.rotation.set(0,0,0);c.gearNeck.position.copy(c.poseRest.neck);c.gearBack.position.copy(c.poseRest.back);for(const [gear,scale] of [[c.gearNeck,c.poseRest.neckScale],[c.gearBack,c.poseRest.backScale]]){gear.rotation.set(0,0,0);gear.scale.copy(scale);}}
 export function applyPatPose(cat,pulse=0,time=0){
  const c=cat.userData.cat,q=showQuad(cat);cat.rotation.y=Math.PI*.78;
  q.spine.position.set(0,.53-pulse*.012,0);q.spine.rotation.set(.25,0,0);q.hips.position.set(0,.78-pulse*.022,-.34);q.hips.scale.set(q.rx+.02,.34-pulse*.012,.30);
@@ -128,7 +128,7 @@ export function applyRoomJumpPose(cat,phase,progress,time=0){
  return q;
 }
 const roomPoseParts=c=>[c.body,c.head,c.gearNeck,c.gearBack,...(c.quad?.root.visible?[c.quad.spine,c.quad.body,c.quad.hips,c.quad.neck,c.quad.wardrobe,...c.quad.front.flatMap(f=>[f.upper,f.paw]),...c.quad.back.flatMap(f=>[f.thigh,f.shin,f.paw])]:[])];
-export function captureRoomPose(cat){const c=cat.userData.cat;return{quad:!!c.quad?.root.visible,parts:roomPoseParts(c).map(p=>({position:p.position.clone(),quaternion:p.quaternion.clone(),scale:p.scale.clone()}))};}
+export function captureRoomPose(cat){const c=cat.userData.cat;return{quad:!!c.quad?.root.visible,loafTail:!!c.quad?.loafTail.visible,parts:roomPoseParts(c).map(p=>({position:p.position.clone(),quaternion:p.quaternion.clone(),scale:p.scale.clone(),visible:p.visible}))};}
 export function blendRoomPose(cat,from,amount){
  const c=cat.userData.cat;if(!from)return;const p=Math.max(0,Math.min(1,amount)),quad=!!c.quad?.root.visible;
  roomPoseParts(c).forEach((part,i)=>{const old=from.parts[i];if(!old||i>=4&&from.quad!==quad||i===0&&from.quad!==quad)return;part.position.lerp(old.position,1-p);part.quaternion.slerpQuaternions(old.quaternion,part.quaternion.clone(),p);part.scale.lerp(old.scale,1-p);});
@@ -136,12 +136,39 @@ export function blendRoomPose(cat,from,amount){
  if(!quad&&c.poseRest){const ratio=Math.min(1,Math.max(.35,(c.head.position.y-.35)/(c.poseRest.head.y-.35)));c.torso.scale.y=c.poseRest.torsoScale.y*ratio;c.outfit.scale.y=c.poseRest.outfitScale.y*ratio;}
 }
 
+// v131: sitting and lying are two different body models. The sitting body first sinks under the head, then the lying
+// body takes over in a matching crouch and slides its front paws out. Getting up plays the same path backwards.
+// c.exactContact tells rest-surfaces.js to measure the tilted body itself, not a box around it, so the paws do not float.
+export const SETTLE_TIME=.9;
+const SETTLE_SWAP=.5,ease=(v,a=0,b=1)=>{const x=Math.max(0,Math.min(1,(v-a)/(b-a)));return x*x*(3-2*x);};
+export function settlesDown(cat,from){
+ const c=cat.userData.cat,quad=!!c.quad?.root.visible;if(!from||!c.quad||from.quad===quad)return false;
+ const a=from.parts[1].position.y,b=c.head.position.y,low=quad?b:a;return low<.95&&(quad?a:b)-low>.05;
+}
+export function settleRoomPose(cat,from,amount){
+ const c=cat.userData.cat,q=c.quad,down=!!q?.root.visible;if(!from||!q||from.quad===down)return blendRoomPose(cat,from,amount);
+ const p=Math.max(0,Math.min(1,amount));if(p>=1)return;const k=down?p:1-p,now=captureRoomPose(cat),sit=down?from:now,low=down?now:from,lying=k>=SETTLE_SWAP;
+ if(lying&&!down){showQuad(cat);q.tail.visible=!low.loafTail;q.loafTail.visible=low.loafTail;}
+ if(!lying){q.root.visible=false;c.torso.visible=c.outfit.visible=c.tail.visible=true;}
+ const parts=roomPoseParts(c),mix=(i,v)=>{const a=sit.parts[i],b=low.parts[i],o=parts[i];o.position.lerpVectors(a.position,b.position,v);o.quaternion.slerpQuaternions(a.quaternion,b.quaternion,v);o.scale.lerpVectors(a.scale,b.scale,v);};
+ const e=ease(k);mix(0,ease(k,SETTLE_SWAP));for(const i of [1,2,3])mix(i,e);
+ // The nose dips while the weight goes down and comes back up at the end.
+ c.head.position.z=sit.parts[1].position.z+(low.parts[1].position.z-sit.parts[1].position.z)*ease(k,.15,.95);c.head.rotation.x+=Math.sin(Math.PI*k)*(down?.16:.10);
+ if(!lying){const ratio=Math.min(1,Math.max(.35,(c.head.position.y-.35)/(c.poseRest.head.y-.35)));c.torso.scale.y=c.poseRest.torsoScale.y*ratio;c.outfit.scale.y=c.poseRest.outfitScale.y*ratio;c.tail.rotation.z=.55*ease(k,0,SETTLE_SWAP);}
+ else{
+  c.exactContact=true;const j=ease(k,SETTLE_SWAP),up=1-j;for(let i=4;i<parts.length;i++){const b=low.parts[i],o=parts[i];o.position.copy(b.position);o.quaternion.copy(b.quaternion);o.scale.copy(b.scale);o.visible=b.visible;}
+  q.spine.rotation.x-=.42*up;q.spine.position.y+=.09*up;q.hips.position.y+=.02*up;
+  for(const f of q.front){if(c.grooming?.paw===f.paw)continue;const rest=f.paw.position.z,bent=Math.min(rest,.40);f.paw.position.z=rest+(bent-rest)*up;f.paw.position.y+=Math.sin(Math.PI*j)*.035;if(f.upper.visible)legBetween(f.upper,new T.Vector3(f.side*.23,.36+.12*up,.26),f.paw.position);}
+  const top=c.head.position.y-.12,chest=q.spine.position.y+.10;q.neck.position.y=Math.max(low.parts[7].position.y,(top+chest)/2);q.neck.position.z=low.parts[7].position.z+(c.head.position.z-low.parts[1].position.z)*.6;q.neck.scale.y=Math.max(low.parts[7].scale.y,(top-chest)/2+.12);
+ }
+ if(k>.36&&k<.72&&c.eyes.visible){c.eyes.visible=false;c.closed.visible=true;}
+}
 export function applyRoomIdlePose(cat,kind,progress,time=0,resting=false,sad=false){
  const c=cat.userData.cat,p=Math.max(0,Math.min(1,progress)),pulse=Math.sin(p*Math.PI);
  if(kind==='roll')applyRollPose(cat,p,time);
  else if(kind==='groom')applyGroomPose(cat,p,time,sad);
  else if(kind==='loaf')applyLoafPose(cat,time);
- else if(kind==='lie')applyLiePose(cat,time);
+ else if(kind==='lie'){applyLiePose(cat,time);c.exactContact=true;}
  else if(kind==='stretch')applyStretchPose(cat,pulse);
  else if(kind==='happySway'){c.body.rotation.z=Math.sin(p*Math.PI*4)*.10*pulse;c.head.rotation.z=-Math.sin(p*Math.PI*4)*.05*pulse;if(!sad){c.eyes.visible=false;c.closed.visible=true;c.smile.visible=true;}}
  else if(kind==='yawn'){if(resting)applyLoafPose(cat,time);c.head.rotation.x=-pulse*.16;c.yawnMouth.visible=pulse>.12;c.yawnMouth.scale.y=.25+pulse*.75;c.smile.visible=pulse<.12&&!sad;c.eyes.visible=pulse<.12&&!sad;c.closed.visible=pulse>=.12;c.sad.visible=pulse<.12&&sad;}

@@ -5,11 +5,13 @@ import * as T from './vendor/three.module.js';
 /* ---------- looks ---------- */
 export const LOOKS={
  day:{sky:'#f6f8ff',ground:'#e2c6b4',hemi:1.95,sun:'#fff3e6',sunI:2,fill:'#dbe6ff',fillI:.5,beam:'#ffcf8e',beamI:4.6,warmI:0,exposure:1.13,sat:1.2,con:1.1,ao:1.05,aoTint:[.66,.44,.40],bleed:.5,bloom:.14,lift:[.008,.005,.004]},
- night:{sky:'#a9a6d8',ground:'#8a666c',hemi:1.2,sun:'#b3b6ec',sunI:.55,fill:'#8f8fd0',fillI:.35,beam:'#b9ccff',beamI:2.2,warmI:1,exposure:1.12,sat:1.12,con:1.06,ao:1.1,aoTint:[.40,.28,.46],bleed:.7,bloom:.5,lift:[.012,.008,.022]}
+ // Awake at night the lamps are on; only a sleeping night (asleep) is dark.
+ night:{sky:'#eceaf4',ground:'#c9a68f',hemi:2,sun:'#fff1e4',sunI:1.35,fill:'#8f8fd0',fillI:.5,beam:'#b9ccff',beamI:2.2,warm:'#ffd6a4',warmI:1,exposure:1.13,sat:1.2,con:1.06,ao:1,aoTint:[.40,.28,.46],bleed:.7,bloom:.5,lift:[.012,.008,.022]},
+ asleep:{sky:'#a9a6d8',ground:'#8a666c',hemi:1.2,sun:'#b3b6ec',sunI:.55,fill:'#8f8fd0',fillI:.35,beam:'#b9ccff',beamI:2.2,warmI:1,exposure:1.12,sat:1.12,con:1.06,ao:1.1,aoTint:[.40,.28,.46],bleed:.7,bloom:.5,lift:[.012,.008,.022]}
 };
-// What the room should look like now. dim is below 1 while every cat sleeps; night is already dark, so it dims less.
+// What the room should look like now. dim is below 1 while every cat sleeps; the sleeping night is already dark, so it dims less.
 export function roomLook({night=false,clear=false,dim=1}={}){
- const L=LOOKS[night?'night':'day'],k=dim<1?(night?.8:.6):1,cloudy=!clear&&!night;
+ const L=LOOKS[!night?'day':dim<1?'asleep':'night'],k=dim<1?(night?.8:.6):1,cloudy=!clear&&!night;
  return {...L,hemi:L.hemi*k*(cloudy?1.08:1),sunI:L.sunI*k*(cloudy?.85:1),fillI:L.fillI*k,beamI:clear?L.beamI*k:0,warmI:L.warmI*(dim<1?.6:1)};
 }
 
@@ -81,7 +83,7 @@ export function addLights(scene,shadows=false,room=false){
 }
 function setLook(scene,look){
  const L=scene.userData.light;L.look=look;L.a.color.set(look.sky);L.a.groundColor.set(look.ground);L.a.intensity=look.hemi;L.d.color.set(look.sun);L.d.intensity=look.sunI;L.fill.color.set(look.fill);L.fill.intensity=look.fillI;
- if(L.beam){L.beam.color.set(look.beam);L.beam.intensity=look.beamI;}
+ if(L.beam){L.beam.color.set(look.beam);L.beam.intensity=look.beamI;L.warm[0]?.color.set(look.warm||'#ffb870');}
 }
 // fire / tree: world positions of a lit fireplace and Christmas tree, or null when the room has none.
 export function updateRoomLight(scene,{night,clear,dim,centerX=0,fire=null,tree=null}){

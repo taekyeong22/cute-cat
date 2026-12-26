@@ -52,6 +52,6 @@ for(const id of ['meru','jjujju','kong'])for(const pose of ['stand','sleep','lie
  assert.match(plan,/fits\(pt,camYaw\(pt\),'roll'\)/,'rugRoll checks the rolling dog');
  assert.match(plan,/fits\(q,y,'sniff'\)/,'wander checks the dog body');
  assert.ok(Number(src('index.html').match(/name="nyang-build" content="(\d+)"/)[1])>=128);
- assert.match(scene,/dogs3d\.js\?v=128/);
+ assert.match(scene,/dogs3d\.js\?v=131/);
 }
 console.log('dog furniture tests passed');

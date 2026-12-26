@@ -1,4 +1,4 @@
-// v130 room light: day/night looks, sleep dimming, slow-phone steps and how scene3d.js drives them.
+// v130 room light (v131: bright while awake at night): day/night looks, sleep dimming, slow-phone steps and how scene3d.js drives them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
@@ -8,8 +8,8 @@ const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8')
 {
  const day=roomLook({clear:true}),rain=roomLook(),night=roomLook({night:true,clear:true}),nap=roomLook({clear:true,dim:.55}),asleep=roomLook({night:true,clear:true,dim:.55});
  assert(day.beamI>0,'A clear day has a sunbeam');assert.equal(rain.beamI,0,'Rain has no sunbeam');assert(rain.hemi+rain.sunI>.8*(day.hemi+day.sunI),'A rainy day stays bright');
- assert(night.hemi+night.sunI<.6*(day.hemi+day.sunI),'Night is darker than day');assert.equal(day.warmI,0);assert(night.warmI>0,'Warm lights belong to the night');
- assert(nap.hemi<.7*day.hemi,'The room dims while every cat sleeps');assert(asleep.hemi<night.hemi&&asleep.hemi>.7*night.hemi,'A sleeping night dims a little and stays readable');
+ const light=l=>(l.hemi+l.sunI)*l.exposure;assert(light(night)<.9*light(day),'Night is a little darker than day');assert(light(night)>.7*light(day),'An awake night is bright enough to see the cat');assert.equal(day.warmI,0);assert(night.warmI>0,'Warm lights belong to the night');
+ assert(nap.hemi<.7*day.hemi,'The room dims while every cat sleeps');assert(light(asleep)<.55*light(night),'Falling asleep at night clearly dims the room');assert(asleep.hemi>.9&&asleep.warmI>.5,'A sleeping night stays readable');
  assert.equal(LOOKS.day.hemi,1.95,'Asking for a look leaves the originals alone');
 }
 // --- lights in the room and in the other scenes ------------------------------------------------------
@@ -21,6 +21,7 @@ const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8')
  updateRoomLight(scene,{night:false,clear:true,dim:1});assert(L.beam.intensity>0&&L.warm.every(p=>p.intensity===0),'By day only the sun works');
  updateRoomLight(scene,{night:true,clear:false,dim:1,fire,tree});assert.equal(L.beam.intensity,0);assert(L.warm.every(p=>p.intensity>0));assert.deepEqual(L.warm[1].position.toArray(),fire.toArray());assert.deepEqual(L.warm[2].position.toArray(),tree.toArray());
  const shared=L.warm[0].intensity;updateRoomLight(scene,{night:true,clear:false,dim:1});assert.deepEqual(L.warm.slice(1).map(p=>p.intensity),[0,0]);assert(L.warm[0].intensity>shared,'A room without a fire or tree gets a brighter lamp glow');
+ const awake=[L.a.intensity,L.warm[0].intensity,L.warm[0].color.getHexString()];updateRoomLight(scene,{night:true,clear:false,dim:.55});assert(L.a.intensity<awake[0]&&L.warm[0].intensity<awake[1]);updateRoomLight(scene,{night:true,clear:false,dim:1});assert.deepEqual([L.a.intensity,L.warm[0].intensity,L.warm[0].color.getHexString()],awake,'Waking up brings the lamps back');
  assert.equal(scene.children.length,count,'Dusk adds and removes no lights, so materials are not rebuilt');
  const small=new T.Scene();addLights(small,true);assert.equal(small.children.filter(o=>o.isDirectionalLight).length,2,'Close-ups have no window beam');updateRoomLight(small,{night:true});assert.equal(small.userData.light.look.warmI,0,'Close-ups keep daylight');
 }

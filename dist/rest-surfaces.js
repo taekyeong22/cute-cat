@@ -27,7 +27,7 @@ export function fitRestingCat(cat,object,blockers=[]){
 export function catContactBounds(cat){
  const c=cat.userData.cat,q=c.quad?.root.visible?c.quad:null,parts=q?[q.body,q.hips,c.head.children[0],...[...q.front,...q.back].filter(f=>f.paw.visible).map(f=>f.paw)]:[...c.feet,...c.skinParts.slice(0,2)],bounds=new T.Box3();// v108: the seated haunch base also rests on the seat
  // Core body proxies remain collidable when clothing hides the skin meshes.
- for(const part of parts)bounds.union(new T.Box3().setFromObject(part,!!c.rolling));
+ for(const part of parts)bounds.union(new T.Box3().setFromObject(part,!!(c.rolling||c.exactContact)));
  return bounds;
 }
 export function placeOnRestSurface(cat,object,clearance=.004){
