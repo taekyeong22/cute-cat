@@ -1,7 +1,7 @@
 import {initServingGraphics} from './serving3d.js?v=133';
 import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,restSurface,placeOnRestSurface,placeOnGround,catContactBounds} from './rest-surfaces.js?v=131';
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
-import {addLights,softRenderer,updateRoomLight,unlit,createFrameWatch,lowerQuality,lightQuality} from './room-light3d.js?v=131';
+import {addLights,softRenderer,updateRoomLight,unlit,createFrameWatch,lowerQuality,lightQuality} from './room-light3d.js?v=134';
 import {initPlayGraphics} from './play3d.js?v=133';
 import {buildWindow,buildWallShelf,SILL_FALLBACK,WALL_SHELF_FALLBACK} from './nooks3d.js?v=133';
 import {EXTRA,T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=133';
@@ -209,7 +209,7 @@ let roomSky={night:false,clear:false};
 const NIGHT_BACK=new T.Color('#34314f'),firePoint=new T.Vector3(),treePoint=new T.Vector3();
 function lightRoom(){
  const dim=globalThis.nyangRoomDim||1,lamp=decorTargets.lamp?.[0],kind=decorItem((previewDecor||state.decor).lamp)?.kind;
- updateRoomLight(scene,{...roomSky,dim,centerX:familyRoomLayout().x,fire:hearthFront&&shelfModel?shelfModel.localToWorld(firePoint.set(0,1,1.7)):null,tree:lamp&&kind==='xmastree'?treePoint.set(lamp.position.x+.5,1.7,lamp.position.z+1.6):null});
+ updateRoomLight(scene,{...roomSky,dim,window:cutaway.back[0]?.visible!==false,centerX:familyRoomLayout().x,fire:hearthFront&&shelfModel?shelfModel.localToWorld(firePoint.set(0,1,1.7)):null,tree:lamp&&kind==='xmastree'?treePoint.set(lamp.position.x+.5,1.7,lamp.position.z+1.6):null});
  renderer.setClearColor(NIGHT_BACK,roomSky.night?1:0);// by day the page's cream shows behind the room
  if(roomSky.night)globalThis.nyangRoomDim=Math.min(dim,.99);
 }
@@ -225,7 +225,7 @@ function buildWeather(){
  for(const [x,y,s] of hills)ball(sky,night?'#71817f':'#a2b59a',x,y,.03,s,.2,.05);
  if(info.key==='unknown'){for(const x of [-.2,0,.2])ball(sky,'#d8e1d9',x,.1,.06,.035);}
  else if(!cloudy){if(day){ball(sky,'#f4d18d',.53,.46,.04,.2,.2,.04);for(let i=0;i<8;i++){const a=i*Math.PI/4;const b=box(sky,'#e9d099',.53+Math.cos(a)*.29,.46+Math.sin(a)*.29,.04,.065,.025,.02);b.rotation.z=a;}}
- else{const s=star(sky,'#eddfba',.16);s.position.set(.53,.45,.04);for(const [x,y] of [[-.7,.65],[-.5,.1],[.22,.72]])ball(sky,'#e8e4cb',x,y,.04,.025);}}
+ else{ball(sky,'#66789a',.5,.43,.03,.3,.3,.02);ball(sky,'#fdf2c4',.5,.43,.05,.21,.21,.03);ball(sky,'#536580',.6,.5,.08,.18,.18,.03);for(const [x,y] of [[-.7,.65],[-.5,.1],[.02,.72],[.72,-.02]])ball(sky,'#e8e4cb',x,y,.04,.025);}}
  if(['partly','cloudy','rain','snow','storm','fog'].includes(info.key))for(const [x,y] of [[-.4,.45],[.5,.15]])for(let i=0;i<3;i++)ball(sky,night?'#8895a7':'#e1e6dc',x+(i-1)*.17,y+(i===1?.08:0),.08,.2,.12,.055);
  roomSky={night,clear:['clear','partly'].includes(info.key)};
  weatherParticles=group(sky);if(['rain','snow','storm'].includes(info.key))for(let i=0;i<18;i++){const x=-.95+((i*17)%19)/10,y=-.75+((i*7)%15)/10;if(info.key==='snow')ball(weatherParticles,'#f6f6e8',x,y,.12,.025);else{const p=box(weatherParticles,'#86a9b8',x,y,.12,.018,.11,.02);p.rotation.z=-.2;}}

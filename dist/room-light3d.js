@@ -4,7 +4,7 @@ import * as T from './vendor/three.module.js';
 
 /* ---------- looks ---------- */
 export const LOOKS={
- day:{sky:'#f6f8ff',ground:'#e2c6b4',hemi:1.95,sun:'#fff3e6',sunI:2,fill:'#dbe6ff',fillI:.5,beam:'#ffcf8e',beamI:4.6,warmI:0,exposure:1.13,sat:1.2,con:1.1,ao:1.05,aoTint:[.66,.44,.40],bleed:.5,bloom:.14,lift:[.008,.005,.004]},
+ day:{sky:'#f6f8ff',ground:'#e2c6b4',hemi:1.95,sun:'#fff3e6',sunI:2,fill:'#dbe6ff',fillI:.5,beam:'#fff0d4',beamI:5.4,warmI:0,exposure:1.13,sat:1.2,con:1.1,ao:1.05,aoTint:[.66,.44,.40],bleed:.5,bloom:.14,lift:[.008,.005,.004]},
  // Awake at night the lamps are on; only a sleeping night (asleep) is dark.
  night:{sky:'#eceaf4',ground:'#c9a68f',hemi:2,sun:'#fff1e4',sunI:1.35,fill:'#8f8fd0',fillI:.5,beam:'#b9ccff',beamI:2.2,warm:'#ffd6a4',warmI:1,exposure:1.13,sat:1.2,con:1.06,ao:1,aoTint:[.40,.28,.46],bleed:.7,bloom:.5,lift:[.012,.008,.022]},
  asleep:{sky:'#a9a6d8',ground:'#8a666c',hemi:1.2,sun:'#b3b6ec',sunI:.55,fill:'#8f8fd0',fillI:.35,beam:'#b9ccff',beamI:2.2,warmI:1,exposure:1.12,sat:1.12,con:1.06,ao:1.1,aoTint:[.40,.28,.46],bleed:.7,bloom:.5,lift:[.012,.008,.022]}
@@ -12,7 +12,7 @@ export const LOOKS={
 // What the room should look like now. dim is below 1 while every cat sleeps; the sleeping night is already dark, so it dims less.
 export function roomLook({night=false,clear=false,dim=1}={}){
  const L=LOOKS[!night?'day':dim<1?'asleep':'night'],k=dim<1?(night?.8:.6):1,cloudy=!clear&&!night;
- return {...L,hemi:L.hemi*k*(cloudy?1.08:1),sunI:L.sunI*k*(cloudy?.85:1),fillI:L.fillI*k,beamI:clear?L.beamI*k:0,warmI:L.warmI*(dim<1?.6:1)};
+ return {...L,hemi:L.hemi*k*(cloudy?1.08:1),sunI:L.sunI*k*(cloudy?.85:1),fillI:L.fillI*k,beam:night&&dim<1?'#8fb4ff':L.beam,beamI:clear?(night&&dim<1?9:L.beamI*k):0,warmI:L.warmI*(dim<1?(night&&clear?.2:.6):1)};
 }
 
 /* ---------- picture quality ---------- */
@@ -68,6 +68,45 @@ float roomShadow(sampler2D m,vec2 size,float strength,float bias,float radius,ve
  if(dot(geometryNormal,directLight.direction)<=0.)directLight.visible=false;// faces away: skip the shadow lookup
  `);}
 
+/* ---------- shaft of light through the window ---------- */
+// Sunlight by day and moonlight on a sleeping night, seen in the air: one soft beam from the window to the
+// floor, slanting down to the left from the side where the sun and moon are drawn. They are glow only: no shadows, no depth and never tappable.
+const RAY=new T.Vector3(.6,-3.4,8.2),FLOOR=.08;
+export function shaftLook({night=false,clear=false,dim=1}={}){
+ if(!clear||night&&dim>=1)return null;
+ return night?{color:'#86a8f0',strength:.46}:{color:'#fff0bd',over:true,strength:dim<1?.5:.72};
+}
+const land=(p,part=1)=>p.clone().addScaledVector(RAY,(p.y-FLOOR)/-RAY.y*part);
+// The beam is drawn as one soft volume: each pixel adds up the light its view ray crosses between the window and
+// the floor, so there are no hard faces or stripes. Coordinates are "where on the window did this light come in".
+const SOFT=.16;
+const SHAFT_VERT='varying vec3 vWorld;void main(){vec4 w=modelMatrix*vec4(position,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+const SHAFT_FRAG=`varying vec3 vWorld;uniform vec3 color;uniform float strength;
+const vec3 W=vec3(${f(WINDOW.x)},${f(WINDOW.y)},${f(WINDOW.z)}),R=vec3(${f(RAY.x)},${f(RAY.y)},${f(RAY.z)});const vec2 OPEN=vec2(${f(WINDOW.halfW)},${f(WINDOW.halfH)});
+vec3 beam(vec3 p){float t=(p.z-W.z)/R.z;return vec3(p.x-W.x-R.x*t,p.y-W.y-R.y*t,t);}
+void clip(float a,float d,float lo,float hi,inout float s0,inout float s1){if(abs(d)<1e-5){if(a<lo||a>hi)s1=-1.;return;}float u=(lo-a)/d,v=(hi-a)/d;s0=max(s0,min(u,v));s1=min(s1,max(u,v));}
+void main(){vec3 dir=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]),o=beam(vWorld),d=beam(vWorld+dir)-o;float s0=-.05,s1=40.;
+ clip(o.x,d.x,-OPEN.x-${f(SOFT)},OPEN.x+${f(SOFT)},s0,s1);clip(o.y,d.y,-OPEN.y-${f(SOFT)},OPEN.y+${f(SOFT)},s0,s1);clip(o.z,d.z,0.,2.,s0,s1);clip(vWorld.y,dir.y,${f(FLOOR)},9.,s0,s1);
+ if(s1<=s0)discard;float ds=(s1-s0)/16.,sum=0.;
+ for(int i=0;i<16;i++){float s=s0+ds*(float(i)+.5);vec3 b=o+d*s;vec2 e=smoothstep(OPEN+${f(SOFT)},OPEN-${f(SOFT)},abs(b.xy)),bar=.72+.28*smoothstep(vec2(0.),vec2(.2),abs(b.xy));
+  float y=vWorld.y+dir.y*s,along=clamp((W.y+b.y-y)/(W.y+b.y-${f(FLOOR)}),0.,1.);sum+=e.x*e.y*bar.x*bar.y*(1.-along)*(1.-.35*along)*ds;}
+ gl_FragColor=vec4(color,strength*(1.-exp(-sum*.75)));
+#include <colorspace_fragment>
+}`;
+function createShafts(){
+ const glow={blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,transparent:true,depthWrite:false,toneMapped:false};
+ // Hull of the beam: the window opening (with its soft rim) and where it lands on the floor.
+ const {x,y,z,halfW,halfH}=WINDOW,near=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>new T.Vector3(x+sx*(halfW+SOFT),y+sy*(halfH+SOFT),z+.04)),far=near.map(p=>land(p)),v=[...near,...far];
+ const faces=[[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]],pos=[],mid=v.reduce((a,p)=>a.add(p),new T.Vector3()).divideScalar(8);
+ for(const q of faces)for(const t of [[0,1,2],[0,2,3]]){const [a,b,c]=t.map(i=>v[q[i]]),out=b.clone().sub(a).cross(c.clone().sub(a)).dot(a.clone().sub(mid))>0;for(const p of out?[a,b,c]:[a,c,b])pos.push(p.x,p.y,p.z);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ const rays=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SHAFT_VERT,fragmentShader:SHAFT_FRAG,uniforms:{color:{value:new T.Color()},strength:{value:0}},side:T.FrontSide,...glow}));
+ const group=new T.Group();group.name='window-light';group.add(rays);group.visible=false;
+ rays.frustumCulled=false;rays.renderOrder=5;rays.raycast=()=>{};
+ group.userData.paint=look=>{rays.material.blendDst=look.over?T.OneMinusSrcAlphaFactor:T.OneFactor;rays.material.uniforms.color.value.set(look.color);rays.material.uniforms.strength.value=look.strength;};
+ return group;
+}
+
 /* ---------- lights ---------- */
 export function addLights(scene,shadows=false,room=false){
  const a=new T.HemisphereLight('#ffffff','#999999',1),d=new T.DirectionalLight('#ffffff',1),fill=new T.DirectionalLight('#ffffff',1);
@@ -75,9 +114,10 @@ export function addLights(scene,shadows=false,room=false){
  d.position.set(3.4,9.5,7.2);fill.position.set(-5,3.5,5);if(shadows)cast(d,2048);scene.add(a,d,fill);
  const L=scene.userData.light={a,d,fill,room,look:null,beam:null,warm:[]};
  if(room){
-  const {x,y,z}=WINDOW,beam=L.beam=new T.DirectionalLight('#ffffff',0);beam.position.set(x-5,y+4.1,z-8.2);beam.target.position.set(x,y,z);cast(beam,1024);beam.shadow.normalBias=.045;scene.add(beam,beam.target);
+  const {x,y,z}=WINDOW,beam=L.beam=new T.DirectionalLight('#ffffff',0);beam.position.set(x-RAY.x,y-RAY.y,z-RAY.z);beam.target.position.set(x,y,z);cast(beam,1024);beam.shadow.normalBias=.045;scene.add(beam,beam.target);
   // Night lights: the whole room, the fire, the tree. They stay in the scene (at 0 by day) so materials are not rebuilt at dusk.
   for(const [color,distance]of [['#ffb870',9],['#ff9040',7],['#ffc27a',7]]){const p=new T.PointLight(color,0,distance,1.5);scene.add(p);L.warm.push(p);}
+  L.shafts=createShafts();scene.add(L.shafts);
  }
  setLook(scene,room?roomLook({clear:true}):{...LOOKS.day,sunI:LOOKS.day.sunI*1.05});return {ambient:a,sun:d};
 }
@@ -86,8 +126,9 @@ function setLook(scene,look){
  if(L.beam){L.beam.color.set(look.beam);L.beam.intensity=look.beamI;L.warm[0]?.color.set(look.warm||'#ffb870');}
 }
 // fire / tree: world positions of a lit fireplace and Christmas tree, or null when the room has none.
-export function updateRoomLight(scene,{night,clear,dim,centerX=0,fire=null,tree=null}){
- const L=scene?.userData.light;if(!L?.room)return;const key=[night,clear,dim<1].join();if(L.key!==key){L.key=key;setLook(scene,roomLook({night,clear,dim}));}
+export function updateRoomLight(scene,{night,clear,dim,centerX=0,fire=null,tree=null,window:shown=true}){
+ const L=scene?.userData.light;if(!L?.room)return;const key=[night,clear,dim<1].join();if(L.key!==key){L.key=key;setLook(scene,roomLook({night,clear,dim}));const rays=shaftLook({night,clear,dim});L.shafts.userData.lit=!!rays;if(rays)L.shafts.userData.paint(rays);}
+ L.shafts.visible=L.shafts.userData.lit&&shown;
  const [whole,hearth,lit]=L.warm,k=L.look.warmI;whole.position.set(centerX-.3,2.9,2.8);whole.intensity=(fire||tree?9:14)*k;
  hearth.intensity=fire?6*k:0;if(fire)hearth.position.copy(fire);lit.intensity=tree?7*k:0;if(tree)lit.position.copy(tree);
 }

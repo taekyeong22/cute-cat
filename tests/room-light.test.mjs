@@ -1,15 +1,16 @@
-// v130 room light (v131: bright while awake at night): day/night looks, sleep dimming, slow-phone steps and how scene3d.js drives them.
+// v130 room light (v131: bright while awake at night): day/night looks, sleep dimming, the window beam (v134), slow-phone steps and how scene3d.js drives them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
-import {LOOKS,QUALITY,roomLook,addLights,updateRoomLight,unlit,createFrameWatch,lightQuality,lowerQuality,softRenderer} from '../dist/room-light3d.js';
+import {LOOKS,QUALITY,roomLook,addLights,updateRoomLight,unlit,createFrameWatch,lightQuality,lowerQuality,softRenderer,shaftLook} from '../dist/room-light3d.js';
 const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
 // --- looks -------------------------------------------------------------------------------------------
 {
  const day=roomLook({clear:true}),rain=roomLook(),night=roomLook({night:true,clear:true}),nap=roomLook({clear:true,dim:.55}),asleep=roomLook({night:true,clear:true,dim:.55});
  assert(day.beamI>0,'A clear day has a sunbeam');assert.equal(rain.beamI,0,'Rain has no sunbeam');assert(rain.hemi+rain.sunI>.8*(day.hemi+day.sunI),'A rainy day stays bright');
  const light=l=>(l.hemi+l.sunI)*l.exposure;assert(light(night)<.9*light(day),'Night is a little darker than day');assert(light(night)>.7*light(day),'An awake night is bright enough to see the cat');assert.equal(day.warmI,0);assert(night.warmI>0,'Warm lights belong to the night');
- assert(nap.hemi<.7*day.hemi,'The room dims while every cat sleeps');assert(light(asleep)<.55*light(night),'Falling asleep at night clearly dims the room');assert(asleep.hemi>.9&&asleep.warmI>.5,'A sleeping night stays readable');
+ assert(nap.hemi<.7*day.hemi,'The room dims while every cat sleeps');assert(light(asleep)<.55*light(night),'Falling asleep at night clearly dims the room');assert(asleep.hemi>.9&&asleep.beamI>night.beamI,'A sleeping night stays readable by moonlight');assert(asleep.warmI<.3,'Moonlight is not drowned by the lamps');
+ const cloudyNap=roomLook({night:true,dim:.55});assert.equal(cloudyNap.beamI,0);assert(cloudyNap.warmI>.5,'Without a moon the lamps still light the sleeping room');
  assert.equal(LOOKS.day.hemi,1.95,'Asking for a look leaves the originals alone');
 }
 // --- lights in the room and in the other scenes ------------------------------------------------------
@@ -24,6 +25,25 @@ const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8')
  const awake=[L.a.intensity,L.warm[0].intensity,L.warm[0].color.getHexString()];updateRoomLight(scene,{night:true,clear:false,dim:.55});assert(L.a.intensity<awake[0]&&L.warm[0].intensity<awake[1]);updateRoomLight(scene,{night:true,clear:false,dim:1});assert.deepEqual([L.a.intensity,L.warm[0].intensity,L.warm[0].color.getHexString()],awake,'Waking up brings the lamps back');
  assert.equal(scene.children.length,count,'Dusk adds and removes no lights, so materials are not rebuilt');
  const small=new T.Scene();addLights(small,true);assert.equal(small.children.filter(o=>o.isDirectionalLight).length,2,'Close-ups have no window beam');updateRoomLight(small,{night:true});assert.equal(small.userData.light.look.warmI,0,'Close-ups keep daylight');
+}
+// --- the beam seen in the air (v134) -----------------------------------------------------------------
+{
+ const sun=shaftLook({clear:true}),moon=shaftLook({night:true,clear:true,dim:.55});
+ assert(sun&&moon,'Sunlight by day, moonlight on a sleeping night');assert(shaftLook({clear:true,dim:.55}),'A daytime nap keeps the sunlight');
+ assert.equal(shaftLook({night:true,clear:true,dim:1}),null,'Lamps are on while a cat is awake at night');assert.equal(shaftLook({}),null,'No beam without a clear sky');assert.equal(shaftLook({night:true,dim:.55}),null);
+ const rgb=c=>new T.Color(c).convertLinearToSRGB(),day=rgb(sun.color),dark=rgb(moon.color);assert(day.b>.45&&day.g>.85,'Daylight is pale cream, not orange');assert(dark.b>dark.r,'Moonlight is blue');
+ const scene=new T.Scene();addLights(scene,true,true);const beam=scene.getObjectByName('window-light'),mesh=beam.children[0],hits=[];
+ assert.equal(beam.children.length,1,'One soft beam and no floating specks');mesh.raycast(new T.Raycaster(),hits);assert.equal(hits.length,0,'The beam never takes a tap');assert(!mesh.material.depthWrite&&!mesh.castShadow);
+ updateRoomLight(scene,{night:false,clear:true,dim:1});assert(beam.visible);const over=mesh.material.blendDst;
+ updateRoomLight(scene,{night:true,clear:true,dim:.55});assert(beam.visible);assert.notEqual(mesh.material.blendDst,over,'Moonlight is added to the dark, sunlight is laid over the bright wall');
+ updateRoomLight(scene,{night:true,clear:true,dim:.55,window:false});assert(!beam.visible,'The beam goes with the window wall when the room is turned');
+ updateRoomLight(scene,{night:false,clear:false,dim:1});assert(!beam.visible);
+ // It slants down to the left on screen, away from the sun and moon in the upper right of the window, and
+ // the beam in the air, the floor patch and its shadow all use the same direction.
+ const L=scene.userData.light,ray=L.beam.target.position.clone().sub(L.beam.position),view=new T.PerspectiveCamera();view.position.set(8,7.5,11);view.lookAt(0,1.25,0);view.updateMatrixWorld();
+ assert(ray.clone().setY(0).dot(new T.Vector3().setFromMatrixColumn(view.matrixWorld,0))<-.5*Math.hypot(ray.x,ray.z),'The light comes in from the right');
+ const p=mesh.geometry.attributes.position,points=[...Array(p.count)].map((_,i)=>new T.Vector3().fromBufferAttribute(p,i)),floor=points.filter(v=>v.y<.1),rim=points.filter(v=>v.z<-3.3);
+ assert(floor.length&&rim.length);for(const v of floor)assert(rim.some(w=>new T.Vector3().subVectors(v,w).normalize().distanceTo(ray.clone().normalize())<1e-4),'The beam follows the light');
 }
 // --- the view outside the window ---------------------------------------------------------------------
 {
@@ -50,7 +70,7 @@ const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8')
 {
  const scene=src('scene3d.js'),html=src('index.html'),version=scene.match(/room-light3d\.js\?v=(\d+)/)?.[1];
  assert(version,'scene3d.js loads the light module');assert(Number(html.match(/name="nyang-build" content="(\d+)"/)[1])>=130);
- assert.match(scene,/return softRenderer\(r\);/);assert.match(scene,/registerCompanion\(\);lightRoom\(\);/,'The light follows the room every frame');assert.match(scene,/unlit\(sky\);/);
+ assert.match(scene,/return softRenderer\(r\);/);assert.match(scene,/registerCompanion\(\);lightRoom\(\);/,'The light follows the room every frame');assert.match(scene,/unlit\(sky\);/);assert.match(scene,/window:cutaway\.back\[0\]\?\.visible!==false/);
  assert.match(scene,/if\(roomSky\.night\)globalThis\.nyangRoomDim=/,'Fairy lights and the fire glow at night');
  // The mask in the shader must match the window built in the room.
  assert.match(scene,/group\(world,-2\.65,2\.07,-3\.37\)/);assert.match(src('room-light3d.js'),/WINDOW=\{x:-2\.65,y:2\.1,z:-3\.37/);

@@ -79,7 +79,7 @@
 | 공동 행동 | `familyPair`, `catAntic`, `wandPlay`의 소유자 ID와 차단 조건을 확인한다. |
 | 강아지 손님 | `dog-visit.js`가 고양이 한 마리를 붙잡으면(`dogVisitHoldsCat()`) 그 고양이의 자율 행동과 두 마리 공동 행동이 멈추고, `dogs3d.js`의 `catFrame()`이 `{dog:true,...}` 놀이 프레임으로 고양이를 움직인다. 욕구·돌보기가 시작되면 `tickDogVisit()`이 놓아준다. |
 | 3D 프레임 | `scene3d.js`가 배우·시설과 렌더 루프를 소유한다. 행동 프레임은 `room-antics3d.js`/`family3d.js`, 자세는 `poses3d.js`가 담당한다. |
-| 빛과 색 | 모든 3D 화면은 `makeRenderer()`를 거쳐 `softRenderer()`로 그린다. 방 조명은 `lightRoom()`이 매 프레임 `roomSky`(창밖 낮/밤·맑음)와 `nyangRoomDim`(수면)으로 정한다. 창문 위치를 옮기면 `room-light3d.js`의 `WINDOW`도 함께 바꾼다. 햇살 셰이더는 방의 두 번째 그림자 조명이라는 순서에 의존한다. |
+| 빛과 색 | 모든 3D 화면은 `makeRenderer()`를 거쳐 `softRenderer()`로 그린다. 방 조명은 `lightRoom()`이 매 프레임 `roomSky`(창밖 낮/밤·맑음)와 `nyangRoomDim`(수면)으로 정한다. 창문 위치를 옮기면 `room-light3d.js`의 `WINDOW`도 함께 바꾼다. 햇살·달빛의 방향은 `RAY` 하나로 정하며, 공중의 빛줄기(`createShafts()`)·바닥의 창 모양·그림자가 같이 따른다. 빛줄기는 탭을 받지 않고 창 벽이 숨으면 함께 숨는다. 햇살 셰이더는 방의 두 번째 그림자 조명이라는 순서에 의존한다. |
 | 행동 진행 | `room-antics3d.js`의 `plan()`에서 `advanceRoomPlay()`와 `advanceFamilyPair()`를 호출한다. 자율 행동 선택은 `room-life.js`의 타이머가 담당한다. |
 | 저장 | `game.js`의 `save()`는 가족 상태를 캡처하고 `version: 1`로 직렬화한다. 일시적 그래픽 객체를 저장 상태에 넣지 않는다. |
 
