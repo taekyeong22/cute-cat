@@ -16,7 +16,7 @@ const DOG_WATER_SIP=.08;
 // Together activities hold one free cat; the others are the dog's own.
 const DOG_TOGETHER=Object.freeze(['greet','chase','roll','groom','punch','nap','bounce','boop','lick','tailSwat','knead','toyTogether']);
 const DOG_ACTIVITY_SECONDS=Object.freeze({greet:6,chase:14,roll:10,groom:12,punch:8,nap:16,bounce:10,boop:5,lick:8,tailSwat:9,knead:10,toyTogether:10,napJoin:20,water:5,rugRoll:8,sniffHouse:5,sniffTower:5,toy:7,wander:4});
-const DOG_ACTIVITY_WEIGHTS=Object.freeze({chase:3,bounce:2.5,roll:2,groom:2,punch:2,nap:1.5,greet:.5,boop:1.5,lick:1.5,tailSwat:2,knead:1.5,toyTogether:2,napJoin:3,water:1.5,rugRoll:1,sniffHouse:1,sniffTower:1,toy:1.2,wander:.8});
+const DOG_ACTIVITY_WEIGHTS=Object.freeze({chase:3,bounce:2.5,roll:2,groom:2,punch:2,nap:1.5,greet:.5,boop:1.5,lick:1.5,tailSwat:2,knead:1.5,toyTogether:2,napJoin:3,water:.8,rugRoll:.45,sniffHouse:.35,sniffTower:.35,toy:.5,wander:.35});
 let dogVisitRuntime=null,dogVisitCardTimer=null;
 
 function dogVisitDayKey(now=Date.now()){
@@ -96,18 +96,31 @@ function dogCatFree(id){
  if(typeof familyPair!=='undefined'&&familyPair)return false;
  if(typeof catAntic!=='undefined'&&catAntic&&(catAntic.ownerId||active)===id)return false;
  if(typeof wandPlay!=='undefined'&&wandPlay&&(wandPlay.ownerId||active)===id)return false;
- if(d.familyRest)return false;
+ if(d.familyRest&&d.familyRest.key!=='floor')return false;// resting on the floor is fine: the dog may ask
  // A cat strolling across the floor can be invited (its stroll stops); one climbing or up on furniture stays put.
  const view=typeof window!=='undefined'?window.nyang3d?.catState?.(id):null;
  if(view&&(view.climbing||view.supported))return false;
  return true;
 }
+// v133: while every awake cat is up on furniture the dog calls one down to the rug, so they really meet.
+function dogCatUp(id){const view=typeof window!=='undefined'?window.nyang3d?.catState?.(id):null;return !!(view&&(view.climbing||view.supported));}
+// A cat the player has just put on a seat stays there for its normal time.
+function dogCatSent(id,now){const d=dogCatData(id);return d.roomMotion?.automatic===false&&now<(d.roomNextActivity||0);}
+function dogVisitCallCat(now=Date.now()){
+ const r=dogVisitRuntime;if(!r||now<(r.ownUntil||0)||typeof sendCatToRug!=='function'||typeof familyPair!=='undefined'&&familyPair||typeof catAntic!=='undefined'&&catAntic||typeof wandPlay!=='undefined'&&wandPlay)return null;
+ const ids=dogCatIds();if(ids.some(dogCatFree))return null;
+ const id=ids.find(id=>!dogCatBusy(id)&&dogCatUp(id)&&!window.nyang3d?.catState?.(id)?.climbing&&!dogCatSent(id,now));if(!id)return null;
+ sendCatToRug(id,'dog');
+ return id;
+}
 function dogVisitHoldsCat(id){return !!dogVisitRuntime&&dogVisitRuntime.hold===id;}
+// v133: while a dog is here most cat-and-cat play waits, so there is a cat for the dog to play with.
+function dogVisitTakesTurn(now=Date.now(),roll=Math.random()){const r=dogVisitRuntime;if(!r||r.phase==='leave')return false;if(roll>=.8)return false;nextFamilyPair=now+15000;return true;}
 function dogVisitHoldsAny(){return !!dogVisitRuntime?.hold;}
 // While a dog is here, the cat it plays with does not start a new activity of its own once its current one
-// ends, so the dog can invite it; after each play together it gets 10–20 s of its own time first.
+// ends, so the dog can invite it; after each play together it gets 4–8 s of its own time first.
 // Needs (toilet, water, meals, sleep) are never held back by this.
-function dogVisitPartner(){const ids=dogCatIds(),active=typeof activeCatId==='function'?activeCatId():'first';return [active,...ids.filter(id=>id!==active)].find(id=>!dogCatData(id)?.sleeping)||null;}
+function dogVisitPartner(){const ids=dogCatIds(),active=typeof activeCatId==='function'?activeCatId():'first';const awake=[active,...ids.filter(id=>id!==active)].filter(id=>!dogCatData(id)?.sleeping);return awake.find(id=>!dogCatUp(id))||awake[0]||null;}
 function dogVisitWaitsFor(id,now=Date.now()){const r=dogVisitRuntime;if(!r||r.phase==='leave'||r.hold||dogVisitPartner()!==id||now<(r.ownUntil||0))return false;
  // Only a cat on the floor waits; one up on furniture keeps its routine so it comes back down instead of staying there.
  const view=typeof window!=='undefined'?window.nyang3d?.catState?.(id):null;return !(view&&(view.climbing||view.supported));}
@@ -120,7 +133,7 @@ function dogVisitHoldCat(id){
 }
 function dogVisitReleaseHold(){
  const r=dogVisitRuntime;if(!r?.hold)return;const id=r.hold,now=Date.now(),active=typeof activeCatId==='function'?activeCatId():'first';r.hold=null;
- r.ownUntil=now+10000+Math.random()*10000;
+ r.ownUntil=now+4000+Math.random()*4000;
  if(id===active){if(typeof nextRoomActivity!=='undefined')nextRoomActivity=now+2500;state.roomNextActivity=now+2500;}
  else{const d=dogCatData(id);if(d)d.roomNextActivity=now+2500;}
 }
@@ -154,7 +167,7 @@ function dogActivity(kind,catId){return{kind,catId,duration:DOG_ACTIVITY_SECONDS
 // Called by the 3D dog when it is free for something new. Returns the started activity.
 function dogVisitNextActivity(room={},roll=Math.random()){
  const r=dogVisitRuntime;if(!r||r.phase==='leave')return null;
- let a=chooseDogActivity(room,roll);
+ dogVisitCallCat();let a=chooseDogActivity(room,roll);
  if(a?.together&&!dogVisitHoldCat(a.catId))a=chooseDogActivity(room,roll,[],undefined);
  if(!a)return null;
  if(a.kind==='greet')r.greeted=true;

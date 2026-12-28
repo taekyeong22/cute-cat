@@ -148,6 +148,11 @@ function stopRoomMovementKeepSeat(home=true){
  for(const p of partners){if(Number.isFinite(p.next))p.data.roomNextActivity=p.next;if(p.data.familyRest?.shared&&state.familyRest?.shared)p.data.roomNextActivity=Math.max(p.data.roomNextActivity||0,Date.now()+SEAT_STAY_MS);}
  holdRoomStay();
 }
+// v133: walk one cat down to the rug (to make room on a small seat, or because the visiting dog called it).
+function sendCatToRug(id,tag='rug'){
+ const d=familyCat(id),now=Date.now(),x=typeof familyRoomLayout==='function'?familyRoomLayout().x:0,motion={...furnitureTarget('home'),kind:'home',position:[x,0,1],ownerId:id,token:id+':'+tag+':'+now,arrivesAt:now+1600,arrived:false,automatic:true,facingYaw:0};
+ if(id===activeCatId()){stopRoomIdle();stopRoomMovement(false);state.familyRest=null;roomMovement=motion;state.roomMotion=motion;syncRoomMotionClasses();}else{d.roomIdle=null;d.familyRest=null;d.roomMotion=motion;}
+}
 function abandonRoomDestination(id,stay=false){const d=familyCat(id);if(!d)return;d.roomMotion=null;d.roomNextActivity=Date.now()+(stay?8000:0);if(id===activeCatId()){roomMovement=null;nextRoomActivity=d.roomNextActivity;syncRoomMotionClasses();}}
 function useRoomFurniture(kind,automatic=false,allowJoin=true){
  if(!automatic&&typeof interruptCalmRoutine==='function'&&!careMode&&!document.querySelector('dialog[open]'))interruptCalmRoutine();

@@ -81,3 +81,8 @@ body.close-care{overflow:hidden}:is(#careZoom,#brushZoom){padding:0;width:min(60
 .kiss-expression{display:none}.kiss-mode.kissing .kiss-expression{display:block}.kiss-mode.kissing .eyes,.kiss-mode.kissing .closed-eyes{display:none}
 @keyframes kissPress{0%,100%{transform:scale(1)}45%{transform:scale(.86)}}
 @media(prefers-reduced-motion:reduce){.kiss-mode.kissing #zoomTool svg{animation:none}}
+
+/* v133: quick taps never zoom the page (iOS double-tap zoom); two-thumb play in a mini game never pinches it */
+*{touch-action:manipulation}
+#modal:has(.game-info) *{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#modal:has(.game-info) :is(.playfield,.catch-arena,.jump-arena,.cat-maze,.maze-controls,.merge-board,.merge-controls,.tetris-controls,.memory-grid,button),#modal:has(.game-info) :is(.playfield,.catch-arena,.jump-arena,.cat-maze,.maze-controls,.merge-board,.merge-controls,.tetris-controls,.memory-grid) *{touch-action:none}

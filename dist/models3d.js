@@ -65,14 +65,15 @@ export function snowflakeRugPattern(rug,y=.135){for(const [x,z,r] of [[0,0,.44],
 const XMAS_MODELS={
  gingertower(root,color){const g=xscaled(root,.8),ginger=color||XGIN;
   box(g,XGIN_D,0,.06,0,2.1,.12,1.4);
-  const hx=-.4;box(g,ginger,hx,.56,0,1.1,.88,1.0);
-  const roof=polygon(g,[[-.68,0],[.68,0],[0,.56]],XGIN_D,1.12);roof.position.set(hx,1.0,-.56);
-  for(const s of [-1,1])for(const z of [-.57,.57]){const ic=box(g,XICE,hx+s*.34,1.29,z,.94,.08,.08);ic.rotation.z=-s*Math.atan2(.56,.68);}
-  for(let i=0;i<5;i++)for(const s of [-1,1])ball(g,XICE,hx+s*(.13+i*.11),1.52-i*.09,.6,.035,.05,.03);
-  box(g,XICE,hx,1.02,.51,1.14,.06,.04);for(let i=0;i<6;i++)ball(g,XICE,hx-.5+i*.2,.96,.52,.05,.07,.04);
-  box(g,XDARK,hx,.36,.505,.38,.44,.02);const arch=cyl(g,XDARK,hx,.58,.505,.19,.19,.02,12);arch.rotation.x=Math.PI/2;
-  box(g,XICE,hx,.13,.52,.48,.04,.03);
-  ball(g,XR,hx-.42,.8,.52,.07);ball(g,XG,hx+.42,.8,.52,.07);ball(g,XGOLD,hx,1.24,.6,.09);ball(g,XR,hx-.3,.35,.52,.05);ball(g,XGOLD,hx+.3,.35,.52,.05);
+  // v133: the cookie house is hollow with a wide doorway, so the second cat rests inside on its cushion.
+  const hx=-.45,half=.6,top=1.1,peak=1.7,door=.48,spring=.78,front=.5,back=-.62;
+  const wall=(z,hole)=>{const sh=new T.Shape();sh.moveTo(-half,.1);sh.lineTo(half,.1);sh.lineTo(half,top);sh.lineTo(0,peak-.06);sh.lineTo(-half,top);sh.closePath();if(hole){const d=new T.Path();d.moveTo(-door,.12);d.lineTo(-door,spring);d.absarc(0,spring,door,Math.PI,0,true);d.lineTo(door,.12);d.closePath();sh.holes.push(d);}return mesh(g,new T.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:false,curveSegments:10}),ginger,hx,0,z);};
+  wall(front-.08,true);wall(back,false);for(const s of [-1,1])box(g,ginger,hx+s*(half-.04),(top+.1)/2,(front+back)/2,.08,top-.1,front-back-.1);
+  const slope=Math.atan2(peak-top,half+.12),run=Math.hypot(half+.12,peak-top)+.06;for(const s of [-1,1]){const r=box(g,XGIN_D,hx+s*(half+.12)/2,(top+peak)/2+.02,(front+back)/2,run,.08,front-back+.16);r.rotation.z=-s*slope;for(const z of [front+.09,back-.07]){const ic=box(g,XICE,hx+s*(half+.12)/2,(top+peak)/2+.06,z,run,.08,.08);ic.rotation.z=-s*slope;}}
+  for(let i=0;i<5;i++)for(const s of [-1,1])ball(g,XICE,hx+s*(.13+i*.13),peak+.0-i*.108,front+.13,.035,.05,.03);
+  const arch=xtorus(g,XICE,hx,spring,front+.01,door+.03,.035,5,20,Math.PI);for(const s of [-1,1])box(g,XICE,hx+s*(door+.03),(spring+.12)/2,front+.01,.07,spring-.12,.07);
+  const nest=cyl(g,'#f0c9c4',hx,.17,-.02,.47,.5,.12,18);nest.scale.z*=1.02;nest.name='cat-nest-surface';nest.userData.isCatRestSurface=true;nest.userData.frontZ=front;
+  ball(g,XR,hx-.53,1.03,front+.02,.06);ball(g,XG,hx+.53,1.03,front+.02,.06);ball(g,XGOLD,hx,1.45,front+.03,.085);
   const px=.6,pz=-.1;cyl(g,XCREAM,px,.95,pz,.12,.12,1.7,10);
   for(let i=0;i<7;i++){const r=xtorus(g,XR,px,.24+i*.23,pz,.122,.035,4,14);r.rotation.x=Math.PI/2+.35;}
   cyl(g,ginger,px,1.84,pz,.58,.58,.13,14).name='cat-rest-surface';

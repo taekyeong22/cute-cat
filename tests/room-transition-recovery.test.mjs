@@ -6,7 +6,7 @@ import * as poses from '../dist/poses3d.js';
 import {restBounds,restAnchor} from '../dist/rest-surfaces.js';
 import {createRoomPathfinder} from '../dist/room-paths.js';
 import {roomHidingSpots} from '../dist/room-hiding.js';
-import {familyRestTarget,familyContactGap} from '../dist/family3d.js';
+import {familyRestTarget,familyContactGap,sharedRestLayout} from '../dist/family3d.js';
 import {createRoomPlayGraphics} from '../dist/room-antics3d.js';
 import {fixture} from './room-motion-integration.test.mjs';
 import '../dist/bath-rules.js';
@@ -27,7 +27,7 @@ for(const level of [1,50])for(const id of ['first','second'])for(const start of 
  assert(walked&&jumped&&arrived,JSON.stringify({sleep:id,level,start,position:cat.userData.logicalPosition.toArray(),rest:data.familyRest,ascent:cat.userData.ascent}));assert.equal(data.familyRest.key,'bed','An old failed floor-sleep save returns to its requested bed');assert(cat.position.distanceTo(new T.Vector3(...start))>.75);assert(!cat.userData.cat.eyes.visible,'The sleep face starts at the bed');
 }
 {
- const f=room(50,'first',[-3,0,3]),ctx=f.context,bed=objectModel('bed');bed.position.set(-3.1,0,-.05);bed.scale.setScalar(1.12);bed.userData.action='bed';ctx.bedModel=bed;ctx.familyContactGap=familyContactGap;ctx.growthProgress=()=>({level:50});ctx.familyModels=()=>({bed,actors:[...f.actors.values()]});vm.runInContext(familyRestTarget.toString(),ctx);
+ const f=room(50,'first',[-3,0,3]),ctx=f.context,bed=objectModel('bed');bed.position.set(-3.1,0,-.05);bed.scale.setScalar(1.12);bed.userData.action='bed';ctx.bedModel=bed;ctx.familyContactGap=familyContactGap;ctx.growthProgress=()=>({level:50});ctx.familyModels=()=>({bed,actors:[...f.actors.values()]});Object.assign(ctx,{sharedRestLayout,restSize:id=>({scale:f.actors.get(id).userData.cat.shape.scale,head:familyContactGap([f.actors.get(id)])+.015})});vm.runInContext(familyRestTarget.toString(),ctx);
  const second=f.actors.get('second');second.position.set(3,0,3);second.userData.logicalPosition.copy(second.position);for(const [i,data]of f.data.entries()){data.sleeping=true;data.sleepSpot='bed';data.familyRest={key:'bed',shared:true,side:i?-1:1};}
  for(let j=0;j<1000;j++){f.step(j*.04);if([...f.actors.values()].every(cat=>cat.userData.restModel===bed&&!cat.userData.walking))break;}
  assert([...f.actors.values()].every(cat=>cat.userData.restModel===bed&&!cat.userData.walking),'Both sleep commands reach the actual shared bed');

@@ -73,6 +73,16 @@ const cat=name=>({name,full:80,joy:80,clean:80,energy:80,sleeping:false});
  run(c,'dogVisitRuntime.ownUntil=0');assert(run(c,"dogVisitWaitsFor('first')"),'A free floor cat waits for the dog');
  c.window.nyang3d.catState=()=>({walking:false,pending:false,climbing:false,supported:true});assert(!run(c,"dogVisitWaitsFor('first')"),'A cat on furniture is not frozen there');
  c.window.nyang3d.catState=()=>({walking:false,pending:false,climbing:false,supported:false});assert(!run(c,"dogVisitWaitsFor('second')"),'Only one partner waits');
+ // v133: with a free cat about nine choices in ten are together; a cat resting on the floor can be asked; and
+ // when every cat is up on furniture the dog calls one down, but not one the player has just sent there.
+ {let together=0;for(let i=0;i<1000;i++)if(run(c,`chooseDogActivity({water:true,rug:true,house:true,tower:true,toy:true},${(i+.5)/1000},['first'],[])`).together)together++;assert(together>=850,`The dog mostly plays with a cat (${together}/1000)`);}
+ {const hold=c.dogVisitRuntime,keep=state.familyRest;run(c,'dogVisitRuntime.hold=null');state.familyRest={key:'floor',position:[0,0,1]};assert(run(c,"dogCatFree('first')"),'A cat resting on the floor may be asked');state.familyRest={key:'bed'};assert(!run(c,"dogCatFree('first')"));
+  c.sent=[];run(c,"sendCatToRug=(id,tag)=>sent.push(id+':'+tag)");const second=state.family.cats[1].data;second.familyRest={key:'bed2'};c.window.nyang3d.catState=()=>({climbing:false,supported:true});
+  assert.equal(run(c,'dogVisitCallCat()'),'first');assert.deepEqual([...c.sent],['first:dog']);
+  state.roomMotion={kind:'bed',automatic:false};state.roomNextActivity=c.clock.now+20000;assert.equal(run(c,'dogVisitCallCat()'),'second','A cat the player just seated is left alone');
+  run(c,'dogVisitRuntime.ownUntil=clock.now+5000');assert.equal(run(c,'dogVisitCallCat()'),null,'Cats get a short break first');
+  run(c,'dogVisitRuntime.ownUntil=0;nextFamilyPair=0');assert(run(c,'dogVisitTakesTurn(clock.now,.1)')&&run(c,'nextFamilyPair')>c.clock.now);assert(!run(c,'dogVisitTakesTurn(clock.now,.9)'),'Cats still play with each other now and then');
+  state.roomMotion=null;state.familyRest=keep;delete second.familyRest;delete state.roomNextActivity;c.window.nyang3d.catState=()=>({walking:false,pending:false,climbing:false,supported:false});}
  const kinds=new Set();for(let i=0;i<200;i++){const a=run(c,`dogVisitNextActivity({water:true,rug:true,house:true,tower:true,toy:true},${(i*.618)%1})`);kinds.add(a.kind);
   if(a.together)assert(run(c,`dogVisitHoldsCat('${a.catId}')`),'Together activities hold their cat');run(c,'dogVisitActivityDone()');assert(!run(c,'dogVisitHoldsAny()'));}
  for(const k of ['chase','roll','groom','punch','nap','bounce','boop','lick','tailSwat','knead','toyTogether','water','rugRoll','sniffHouse','sniffTower','toy','wander'])assert(kinds.has(k),`${k} happens`);
@@ -104,3 +114,5 @@ const cat=name=>({name,full:80,joy:80,clean:80,energy:80,sleeping:false});
  assert.match(src('dogs3d.js'),/familyGroomGap\(\[cat\]\)/,'Dog play spacing uses the cat\'s real face length');
 }
 console.log('dog visit tests passed');
+// v133: this check once hid behind a comment, and the room froze when no spot beside the toy was free.
+assert.match(src('dogs3d.js'),/\n\s*if\(!cg\)return null;/,'A dog without a spot for the cat picks something else');

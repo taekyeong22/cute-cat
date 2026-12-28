@@ -1,5 +1,5 @@
-import {T,group,box,ball,cyl,cone,line,mat} from './models3d.js?v=132';
-import {applyRoomRunPose,applyRoomPushPose,applyRoomCarryPose,applyBugHuntPose,bugWithinReach,applyLoafPose,applyWandCatchPose,applyPlayPose} from './poses3d.js?v=132';
+import {T,group,box,ball,cyl,cone,line,mat} from './models3d.js?v=133';
+import {applyRoomRunPose,applyRoomPushPose,applyRoomCarryPose,applyBugHuntPose,bugWithinReach,applyLoafPose,applyWandCatchPose,applyPlayPose} from './poses3d.js?v=133';
 import {roomInteractionPoint} from './room-paths.js?v=94';
 import {roomCatObstacle} from './room-contact.js?v=94';
 import {chooseRoomHidingSpot} from './room-hiding.js?v=92';

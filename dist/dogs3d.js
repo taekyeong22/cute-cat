@@ -1,12 +1,12 @@
 // v123: visiting dogs (머루·쭈쭈·콩). Soft rounded toy-figure models (approved v5 design),
 // their walking/hopping/lying poses, and the play frames that bring a held cat to the dog.
 // The visit schedule, the held cat and the activity choice come from dog-visit.js.
-import {T} from './models3d.js?v=132';
-import {applyFamilyGroomPose,applyFamilyPawPose,applyRollPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,animateRoomToy,applyPlayPose,applyKneadPose} from './poses3d.js?v=132';
+import {T} from './models3d.js?v=133';
+import {applyFamilyGroomPose,applyFamilyPawPose,applyRollPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,animateRoomToy,applyPlayPose,applyKneadPose} from './poses3d.js?v=133';
 import {roomInteractionPoint} from './room-paths.js?v=94';
 import {roomCatObstacle} from './room-contact.js?v=94';
 import {contactShadow} from './render-quality.js?v=92';
-import {familyGroomGap} from './family3d.js?v=132';
+import {familyGroomGap} from './family3d.js?v=133';
 
 export const DOG_LOOKS={
  meru:{kind:'yorkie',size:.78,c:{tan:'#c99a5e',gold:'#d9ad6e',steel:'#6a737e',nose:'#2b2523',eyes:'#231d1b',bow:'#df6f72'}},
@@ -217,7 +217,8 @@ export function createDogGraphics({scene,navigation,getActor,getCatIds,getBounds
     e.dogYaw=flanks(e.goal)[0];e.dogPose='lie';e.catPose='dog-knead';}
    else if(a.kind==='toyTogether'){// both on opposite sides of the toy, both pawing it
     const t=places.toy||places.yarn;if(!t)return null;const c=flat(t.model.position),r=objectRadius(t.model),from=Math.atan2(c[0]-P[0],c[2]-P[2]);
-    const cg=roomInteractionPoint(navigation,P,c,{distance:r+.5*s+.16,yaw:from,radius:.46*s+.12,wallRadius:1.03*s+.12});// the cat's own route keeps clear of the toyif(!cg)return null;
+    const cg=roomInteractionPoint(navigation,P,c,{distance:r+.5*s+.16,yaw:from,radius:.46*s+.12,wallRadius:1.03*s+.12});// the cat's own route keeps clear of the toy
+    if(!cg)return null;
     const away=Math.atan2(c[0]-cg[0],c[2]-cg[2]),dg=placeFor(c,r+.18+.4*dogSize(),away+Math.PI,pathOptions(a.catId,[t.key]));if(!dg||!fits(dg,Math.atan2(c[0]-dg[0],c[2]-dg[2]),'paw',{touch:t.key,contact:.3}))return null;
     e.toy=t;e.goal=dg;e.catGoal=cg;e.catYaw=away;e.dogYaw=Math.atan2(c[0]-dg[0],c[2]-dg[2]);e.ignore=[t.key];e.dogPose='paw';e.catPose='dog-toy';e.toyKind=t.kind;}
    else if(['roll','nap','bounce'].includes(a.kind)){const gap=a.kind==='bounce'?0:.38*s+dogHalfWidth()+.08,sd=Math.random()<.5?1:-1;e.catGoal=P;e.catYaw=view;e.dogYaw=view;e.side=-sd;

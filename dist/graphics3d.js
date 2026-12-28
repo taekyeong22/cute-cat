@@ -1,7 +1,7 @@
 import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
-import {createPlayProp} from './play-scenes3d.js?v=132';
-import {windowSwatch,wallShelfSwatch} from './nooks3d.js?v=132';
-import {EXTRA,T,group,box,ball,cyl,cone,line,star,heart,fish,flower,poop,tool,objectModel,curtainModel,createCat} from './models3d.js?v=132';
+import {createPlayProp} from './play-scenes3d.js?v=133';
+import {windowSwatch,wallShelfSwatch} from './nooks3d.js?v=133';
+import {EXTRA,T,group,box,ball,cyl,cone,line,star,heart,fish,flower,poop,tool,objectModel,curtainModel,createCat} from './models3d.js?v=133';
 
 // UI illustrations are rendered from the same low-poly meshes as the room.
 // A single offscreen renderer produces cached images, rather than one WebGL

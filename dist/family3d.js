@@ -1,6 +1,6 @@
-import {T,createCat,objectModel,catGrowthProfile} from './models3d.js?v=132';
-import {resetCatPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,applyFamilyGroomPose,applyFamilyPawPose,applyBugHuntPose,bugWithinReach,applyRoomPushPose,applyDrinkPose,drinkingAnchor,applyWandCatchPose,applyPlayPose,applyEatPose,eatingAnchor,applyLitterPose,litterAnchor,applyPerchPose,applySharedRestPose,applyFamilyToyPose,applySideLiePose,applyRollPose} from './poses3d.js?v=132';
-import {restAnchor,restSurface,placeOnRestSurface,placeOnGround,placeRoomToyOnGround} from './rest-surfaces.js?v=131';
+import {T,createCat,objectModel,catGrowthProfile} from './models3d.js?v=133';
+import {resetCatPose,applyLoafPose,applyRoomRunPose,applyRoomIdlePose,applyFamilyGroomPose,applyFamilyPawPose,applyBugHuntPose,bugWithinReach,applyRoomPushPose,applyDrinkPose,drinkingAnchor,applyWandCatchPose,applyPlayPose,applyEatPose,eatingAnchor,applyLitterPose,litterAnchor,applyPerchPose,applySharedRestPose,applyFamilyToyPose,applySideLiePose,applyRollPose} from './poses3d.js?v=133';
+import {restAnchor,restBounds,restSurface,placeOnRestSurface,placeOnGround,placeRoomToyOnGround} from './rest-surfaces.js?v=131';
 import {contactShadow} from './render-quality.js?v=92';
 import {roomInteractionPoint} from './room-paths.js?v=94';
 import {prepareRoomAmbush} from './room-hiding.js?v=92';
@@ -19,10 +19,36 @@ export const FAMILY_GROOM_TURN=.65,FAMILY_GROOM_VIEW=Math.atan2(8,11);
 // Turned heads meet cheek-first, so the V needs a little more room than the face-to-face gap.
 export function familyGroomVeeGap(actors){return familyGroomGap(actors)+actors.reduce((sum,cat)=>sum+.066*cat.userData.cat.shape.scale,0);}
 export function familyGroomLayout(center,gap,view=FAMILY_GROOM_VIEW,turn=FAMILY_GROOM_TURN){return[view+Math.PI/2-turn,view-Math.PI/2+turn].map(yaw=>({position:[center[0]-Math.sin(yaw)*gap/2,0,center[2]-Math.cos(yaw)*gap/2],yaw}));}
+// v133: two cats on one seat always lie side by side, never one behind the other: a cat is much longer
+// than it is wide, and the old layout queued them along deep seats with only a head-width between them.
+// They face the camera, or the room when the seat runs away from the camera (bookcase, mantelpiece).
+// `coverage` is how much of the worse-off body really rests on the seat; `fits` asks for enough of it.
+export function sharedRestLayout(model,sizes,walls=null){
+ const pad=restBounds(model),mid=pad.getCenter(new T.Vector3()),[l,r]=sizes,gap=l.head+r.head+.03;
+ const options=[0,Math.PI/2].map(yaw=>{
+  const across=yaw?'z':'x',along=yaw?'x':'z',half=(pad.max[across]-pad.min[across])/2,bl=l.scale*.37,br=r.scale*.37,off=(bl-br)/2,spots=[off-gap/2,off+gap/2];
+  const on=(x,b)=>Math.max(0,Math.min(x+b,half)-Math.max(x-b,-half))/(2*b);
+  return{yaw,across,along,spots,coverage:Math.min(on(spots[0],bl),on(spots[1],br)),depth:Math.min(1,(pad.max[along]-pad.min[along])/(Math.max(l.scale,r.scale)*1.04))};
+ });
+ const score=o=>o.coverage+.35*o.depth-(o.yaw?.08:0),best=score(options[1])>score(options[0])?options[1]:options[0];
+ const positions=best.spots.map((x,i)=>{const p=mid.clone();p.y=pad.max.y;p[best.across]+=x;p[best.along]+=.055*sizes[i].scale;return p;});
+ if(walls)for(const axis of ['x','z']){
+  const reach=(i,forward)=>axis===best.along?sizes[i].scale*(forward?.92:.56):sizes[i].head,min=walls['min'+axis.toUpperCase()],max=walls['max'+axis.toUpperCase()];
+  const low=Math.min(...positions.map((p,i)=>p[axis]-reach(i,false))),high=Math.max(...positions.map((p,i)=>p[axis]+reach(i,true))),shift=Math.max(0,min-low)-Math.max(0,high-max);
+  for(const p of positions)p[axis]+=shift;
+ }
+ return{yaw:best.yaw,positions:positions.map(p=>p.toArray()),coverage:best.coverage,fits:best.coverage>=.5};
+}
+// v133: a seat with a house below it (gingerbread tower) takes one cat on top and one inside, face at the door.
+function restSize(id,actors){const a=actors?.find(a=>a.userData.familyId===id),scale=a?a.userData.cat.shape.scale:catGrowthProfile(growthProgress(familyCat(id)).level).scale;return{scale,head:a?familyContactGap([a])+.015:scale*.52};}
+export function seatFitsTwo(model,ids,actors){if(!model||!restBounds(model)||model.getObjectByName('cat-nest-surface'))return true;return sharedRestLayout(model,ids.map(id=>restSize(id,actors))).fits;}
+function nestTarget(model,nest,scale,key){nest.userData.action=model.userData.action;nest.userData.nestOwner=model;const b=restBounds(nest),door=nest.parent.localToWorld(new T.Vector3(nest.position.x,0,nest.userData.frontZ));return{position:[door.x,b.max.y,door.z-.30*scale],model:nest,key,yaw:0,nest:true};}
+function centeredTop(model,scale){const a=restAnchor(model);a.z+=.055*scale;return a.toArray();}
 export function familyRestTarget(id,models){
  const data=familyCat(id),rest=data?.familyRest,key=rest?.key||data?.sleepSpot||'bed';if(key==='floor'){const position=(rest?.position||data.roomLocation?.position||[0,0,.9]).slice();position[1]=0;return{position,model:null,key,yaw:data.roomLocation?.yaw||0};}let model=models[key]||models.bed;if(model?.userData.catWheel)model=models.bed;const anchor=restAnchor(model);if(!anchor)return null;
- if(rest?.shared&&familyCount()>1){const actors=models.actors?.length===2?models.actors:null,me=actors?.find(a=>a.userData.familyId===id),other=actors?.find(a=>a!==me),fallback=c=>catGrowthProfile(growthProgress(familyCat(c)).level).scale*.27,otherId=state.family.cats.find(c=>c.id!==id)?.id,halfMe=me?familyContactGap([me])+.015:fallback(id),halfOther=other?familyContactGap([other])+.015:fallback(otherId),shift=(rest.side||0)*(halfOther+.012);const bounds=new T.Box3().setFromObject(restSurface(model)),size=bounds.getSize(new T.Vector3());if(size.x>=size.z)anchor.x+=shift;else anchor.z+=shift;}
- return{position:anchor.toArray(),model,key,yaw:rest?.shared?0:rest?.facingYaw??0};
+ let yaw=rest?.shared?0:rest?.facingYaw??0;
+ if(rest?.shared&&familyCount()>1){const otherId=state.family.cats.find(c=>c.id!==id)?.id,size=key=>restSize(key,models.actors),index=(rest.side||-1)<0?0:1,nest=model.getObjectByName('cat-nest-surface');if(nest){const own=size(id).scale,peer=size(otherId).scale,peerRest=familyCat(otherId)?.familyRest,inside=rest.nest??(peerRest?.nest!==undefined?!peerRest.nest:own===peer?index===1:own<peer);if(inside)return nestTarget(model,nest,own,key);const top=centeredTop(model,own);return{position:top,model,key,yaw:0};}const layout=sharedRestLayout(model,index?[size(otherId),size(id)]:[size(id),size(otherId)],models.walls);anchor.fromArray(layout.positions[index]);yaw=layout.yaw;}
+ return{position:anchor.toArray(),model,key,yaw};
 }
 export function createFamilyGraphics({getActor,navigation,getPlayCenter,scene,getToyKind,getGroundSurfaces,getHidingContext,getViewYaw}){
  let clock=0,pairRef=null,trail=[],lastAmbushKey=null;

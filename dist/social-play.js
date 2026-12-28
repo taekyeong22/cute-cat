@@ -7,6 +7,8 @@ const MINI_GAMES=[
 ];
 const MINI_GAME_BASE_REWARD=10;
 let miniSession=null,miniSerial=0;
+// Safari sends its own pinch events; ignore them while a mini game is on screen.
+for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,e=>{if(document.querySelector('#modal[open] .game-info'))e.preventDefault();},{passive:false});
 function gameCardHTML(){return MINI_GAMES.map(g=>`<button class="game-card" type="button" data-game="${g.id}"><span class="game-card-icon">${g.icon}</span><b>${g.name}</b><span>${g.desc}</span><small>${g.time} <i>· ${g.reward}</i></small></button>`).join('');}
 function canPlayGame(){progress();if(state.meal){toast('밥을 다 먹은 뒤에 놀아주세요.');return false;}if(!awake())return false;if(state.energy<12){toast('에너지가 12 이상 필요해요. 포근한 낮잠을 재워주세요.');return false;}return true;}
 function openGameHub(){stopMiniGame();stopCareMode();if(!canPlayGame())return;sound('play');openModal('오늘은 뭐 하고 놀까?',`<p class="modal-copy">${MINI_GAMES.length}가지 놀이 중 하나를 골라요. 완료하면 코인과 친밀도가 쌓여요!</p><div class="game-cards hub-cards">${gameCardHTML()}</div><p class="playground-note">시작 전에는 에너지가 줄지 않아요. 중간에 닫으면 보상을 받지 못해요.</p>`);}
