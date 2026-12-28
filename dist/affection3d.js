@@ -1,4 +1,4 @@
-import {T,group,mesh,line} from './models3d.js?v=117';
+import {T,group,mesh,line} from './models3d.js?v=132';
 
 // A small, movable pair of lips. The cat's existing coat and facial geometry
 // remain intact; the squint is a temporary expression in the care close-up.

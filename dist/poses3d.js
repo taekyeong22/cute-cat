@@ -1,4 +1,4 @@
-import {T,group,mesh,catRoundMesh as plush,line,box,star,flower,cone,paintCalicoMesh,paintPhotoMesh} from './models3d.js?v=117';
+import {EXTRA,T,group,mesh,catRoundMesh as plush,line,box,star,flower,cone,paintCalicoMesh,paintPhotoMesh} from './models3d.js?v=132';
 
 // The same soft head, short rounded limbs and coat are used in every posture.
 function ensureQuad(cat){
@@ -30,13 +30,15 @@ function ensureQuad(cat){
   if(kind==='treesuit'){const pts=[];for(let i=0;i<=10;i++){const z=-.42+i*.084,x=(i%2?.17:-.17);pts.push([x,topY(z)+.012,z]);}line(wardrobe,pts,gold,.018);[[-.26,.12,'#d1605e'],[.27,-.1,'#e5c06c'],[-.27,-.26,'#8dbbe0'],[.25,.25,'#d1605e']].forEach(([x,z,cl])=>{plush(wardrobe,cl,x*(rx/.3),.12,z,.045,.045,.045);});const s=star(wardrobe,gold,.08);s.rotation.x=-Math.PI/2;s.position.set(0,topY(.3)+.02,.3);}
   if(kind==='elfsuit'){for(let i=0;i<10;i++){const a=i*Math.PI*2/10,x=Math.cos(a)*.27,y=Math.sin(a)*.27+.11,pt=cone(wardrobe,red,x,y,.4,.07,.16,3);pt.rotation.x=-Math.PI/2;if(y>.05)plush(wardrobe,gold,x*1.1,y*1.05,.3,.025,.025,.025);}}
  }
+ const flat=c.gearBack.userData.lying?.(wardrobe);if(flat){flat.name='quad-back-gear';flat.position.set(0,-.05,-.08);flat.rotation.x=Math.PI/2;flat.scale.setScalar(.8);}
+ EXTRA.outfit[kind]?.quad({w:wardrobe,rx,front,fur:c.coat.body,c:item.color});
  if(kind==='cape'){mesh(wardrobe,new T.SphereGeometry(1,20,14,0,Math.PI*2,0,Math.PI*.53),item.color,0,.025,-.03,rx+.07,.35,.59,{side:T.DoubleSide});const pin=star(wardrobe,'#e9ca7d',.08);pin.position.set(0,.22,.48);}
  c.poseRest={torsoScale:c.torso.scale.clone(),outfitScale:c.outfit.scale.clone(),head:c.head.position.clone(),headScale:c.head.scale.clone(),neck:c.gearNeck.position.clone(),back:c.gearBack.position.clone(),neckScale:c.gearNeck.scale.clone(),backScale:c.gearBack.scale.clone()};
  const loafTail=group(root);loafTail.name='loaf-curled-tail';line(loafTail,[[-.29,.07,-.35],[-.45,.07,-.18],[-.44,.07,.27],[-.22,.07,.46],[.1,.07,.43]],c.coat.tail,.065);loafTail.visible=false;
  const groomForearm=plush(root,c.coat.body,0,.4,.3,.085,.20,.085);groomForearm.name='groom-forearm';groomForearm.visible=false;
  c.quad={root,spine,body,hips,neck,front,back,tail,loafTail,groomForearm,wardrobe,rx,dressed};root.visible=false;return c.quad;
 }
-function showQuad(cat){const c=cat.userData.cat,q=ensureQuad(cat);q.root.visible=true;q.loafTail.visible=false;q.groomForearm.visible=false;q.tail.visible=true;for(const f of [...q.front,...q.back])for(const key of ['upper','thigh','shin','paw'])if(f[key])f[key].visible=true;for(const f of q.front){f.paw.scale.set(.17,.11,.19);f.paw.rotation.set(0,0,0);}for(const f of q.back){f.paw.scale.set(.18,.11,.20);f.paw.rotation.set(0,0,0);}q.body.scale.set(q.rx,.33,.55);q.wardrobe.scale.setScalar(1);c.torso.visible=false;c.outfit.visible=false;c.tail.visible=false;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.gearNeck.position.set(0,.60,.36);c.gearNeck.rotation.x=.1;c.gearNeck.scale.setScalar(.78);c.gearBack.position.set(0,.79,-.08);c.gearBack.rotation.x=-.2;c.gearBack.scale.setScalar(.8);return q;}
+function showQuad(cat){const c=cat.userData.cat,q=ensureQuad(cat);q.root.visible=true;q.loafTail.visible=false;q.groomForearm.visible=false;q.tail.visible=true;for(const f of [...q.front,...q.back])for(const key of ['upper','thigh','shin','paw'])if(f[key])f[key].visible=true;for(const f of q.front){f.paw.scale.set(.17,.11,.19);f.paw.rotation.set(0,0,0);}for(const f of q.back){f.paw.scale.set(.18,.11,.20);f.paw.rotation.set(0,0,0);}q.body.scale.set(q.rx,.33,.55);q.wardrobe.scale.setScalar(1);c.torso.visible=false;c.outfit.visible=false;c.tail.visible=false;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.gearNeck.position.set(0,.60,.36);c.gearNeck.rotation.x=.1;c.gearNeck.scale.setScalar(.78);c.gearBack.position.set(0,.79,-.08);c.gearBack.rotation.x=-.2;c.gearBack.scale.setScalar(.8);if(c.gearBack.userData.flat)c.gearBack.userData.flat.visible=false;return q;}
 function legBetween(part,start,end,r=.125){const delta=start.clone().sub(end);part.position.copy(start).add(end).multiplyScalar(.5);part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.clone().normalize());part.scale.set(r,delta.length()/2+.055,r*1.10);}
 function legs(q,feet,hipY){
  for(let i=0;i<q.front.length;i++){const f=q.front[i];f.paw.position.copy(feet[i]);legBetween(f.upper,new T.Vector3(f.side*.23,.47,.32),feet[i]);}
@@ -49,7 +51,7 @@ export function catMouthAnchor(cat){const c=cat.userData?.cat||cat;if(c.mouthAnc
  c.mouthAnchor=b.isEmpty()?new T.Vector3(0,-.24,.5):new T.Vector3(0,b.min.y+.004,b.max.z-.014);return c.mouthAnchor;}
 export function placeTongue(cat,{x=0,length=.095,tilt=.45}={}){const c=cat.userData?.cat||cat,m=catMouthAnchor(c),r=Math.max(0,length-.018);
  c.tongue.position.set(m.x+x,m.y-Math.cos(tilt)*r,m.z+Math.sin(tilt)*r);c.tongue.rotation.set(-tilt,0,0);c.tongue.scale.y=length;}
-export function resetCatPose(cat){const c=cat.userData.cat;c.tail.rotation.z=0;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.wandGrab=null;c.rolling=c.exactContact=false;c.yawnMouth.visible=false;c.grooming=null;c.tongue.visible=false;placeTongue(cat);if(!c.poseRest)return;c.quad.root.visible=false;c.torso.scale.copy(c.poseRest.torsoScale);c.outfit.scale.copy(c.poseRest.outfitScale);c.torso.visible=true;c.outfit.visible=true;c.tail.visible=true;c.head.position.copy(c.poseRest.head);c.head.scale.copy(c.poseRest.headScale);c.head.rotation.set(0,0,0);c.gearNeck.position.copy(c.poseRest.neck);c.gearBack.position.copy(c.poseRest.back);for(const [gear,scale] of [[c.gearNeck,c.poseRest.neckScale],[c.gearBack,c.poseRest.backScale]]){gear.rotation.set(0,0,0);gear.scale.copy(scale);}}
+export function resetCatPose(cat){const c=cat.userData.cat;if(c.gearBack.userData.flat)c.gearBack.userData.flat.visible=true;c.tail.rotation.z=0;c.body.position.set(0,0,0);c.body.rotation.set(0,0,0);c.wandGrab=null;c.rolling=c.exactContact=false;c.yawnMouth.visible=false;c.grooming=null;c.tongue.visible=false;placeTongue(cat);if(!c.poseRest)return;c.quad.root.visible=false;c.torso.scale.copy(c.poseRest.torsoScale);c.outfit.scale.copy(c.poseRest.outfitScale);c.torso.visible=true;c.outfit.visible=true;c.tail.visible=true;c.head.position.copy(c.poseRest.head);c.head.scale.copy(c.poseRest.headScale);c.head.rotation.set(0,0,0);c.gearNeck.position.copy(c.poseRest.neck);c.gearBack.position.copy(c.poseRest.back);for(const [gear,scale] of [[c.gearNeck,c.poseRest.neckScale],[c.gearBack,c.poseRest.backScale]]){gear.rotation.set(0,0,0);gear.scale.copy(scale);}}
 export function applyPatPose(cat,pulse=0,time=0){
  const c=cat.userData.cat,q=showQuad(cat);cat.rotation.y=Math.PI*.78;
  q.spine.position.set(0,.53-pulse*.012,0);q.spine.rotation.set(.25,0,0);q.hips.position.set(0,.78-pulse*.022,-.34);q.hips.scale.set(q.rx+.02,.34-pulse*.012,.30);
@@ -149,7 +151,7 @@ export function settleRoomPose(cat,from,amount){
  const c=cat.userData.cat,q=c.quad,down=!!q?.root.visible;if(!from||!q||from.quad===down)return blendRoomPose(cat,from,amount);
  const p=Math.max(0,Math.min(1,amount));if(p>=1)return;const k=down?p:1-p,now=captureRoomPose(cat),sit=down?from:now,low=down?now:from,lying=k>=SETTLE_SWAP;
  if(lying&&!down){showQuad(cat);q.tail.visible=!low.loafTail;q.loafTail.visible=low.loafTail;}
- if(!lying){q.root.visible=false;c.torso.visible=c.outfit.visible=c.tail.visible=true;}
+ if(!lying){q.root.visible=false;c.torso.visible=c.outfit.visible=c.tail.visible=true;if(c.gearBack.userData.flat)c.gearBack.userData.flat.visible=true;}
  const parts=roomPoseParts(c),mix=(i,v)=>{const a=sit.parts[i],b=low.parts[i],o=parts[i];o.position.lerpVectors(a.position,b.position,v);o.quaternion.slerpQuaternions(a.quaternion,b.quaternion,v);o.scale.lerpVectors(a.scale,b.scale,v);};
  const e=ease(k);mix(0,ease(k,SETTLE_SWAP));for(const i of [1,2,3])mix(i,e);
  // The nose dips while the weight goes down and comes back up at the end.

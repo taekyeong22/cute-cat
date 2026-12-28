@@ -86,8 +86,8 @@ function furnitureTarget(kind){const d=state.decor;if(roomWheelKind(kind))return
  if(kind==='home')return{x:439,y:430,width:24,name:'러그 위에서 느긋하게 집사를 바라보고 있어요',pose:'lounging'};
  if(kind==='furniture'&&decorItem(d.furniture)?.kind==='scratcher')return{x:694,y:420,width:22,name:'스크래쳐를 앞발로 쓱쓱 긁고 있어요',pose:'playing'};
  if(kind==='toy'&&decorItem(d.toy)?.kind!=='none'){const names={tunnel:'터널 입구에 앞발을 넣으며 놀고 있어요',mouse:'생쥐 인형을 앞발로 톡톡 치고 있어요',gingerman:'진저맨 인형을 앞발로 톡톡 굴리며 놀고 있어요',scratcher:'스크래처를 앞발로 쓱쓱 긁고 있어요'};return{x:430,y:450,width:22,name:names[decorItem(d.toy).kind]||'장난감을 앞발로 톡톡 치고 있어요',pose:'playing'};}
- if(kind==='shelf'&&decorItem(d.shelf)?.kind==='fireplace')return{x:190,y:318,width:20,name:'벽난로 선반 위에 사뿐 올라가 쉬고 있어요',pose:'perching'};
- if(kind==='hearth')return decorItem(d.shelf)?.kind==='fireplace'?{x:215,y:405,width:20,name:'벽난로 앞에서 불을 쬐며 꾸벅꾸벅 졸아요',pose:'lounging'}:null;
+ if(kind==='shelf'&&decorItem(d.shelf)?.kind?.startsWith('fireplace'))return{x:190,y:318,width:20,name:'벽난로 선반 위에 사뿐 올라가 쉬고 있어요',pose:'perching'};
+ if(kind==='hearth')return decorItem(d.shelf)?.kind?.startsWith('fireplace')?{x:215,y:405,width:20,name:'벽난로 앞에서 불을 쬐며 꾸벅꾸벅 졸아요',pose:'lounging'}:null;
  if(kind==='shelf'&&decorItem(d.shelf)?.kind!=='none')return{x:190,y:318,width:20,name:'책장 위에 사뿐 올라가 쉬고 있어요',pose:'perching'};
  if(kind==='wallShelf')return{x:530,y:230,width:20,name:'벽선반 위에 올라가 쉬고 있어요',pose:'perching'};
  if(kind==='furniture'){const item=decorItem(d.furniture);if(['hammock','roundchair','catperch'].includes(item.kind))return{x:695,y:390,width:22,name:item.name+'에서 앞발을 접고 식빵을 굽고 있어요',pose:'lounging'};if(['beanbag','ottoman','bench'].includes(item.kind))return{x:695,y:390,width:22,name:item.name+'에서 포근하게 쉬고 있어요',pose:'lounging'};if(item.kind==='sofa')return{x:695,y:377,width:22,name:'소파에서 앞발을 접고 식빵을 굽고 있어요',pose:'lounging'};if(item.kind==='tent')return{x:695,y:402,width:19,name:'텐트에 쏙 들어가 쉬고 있어요',pose:'hiding'};if(item.kind==='tower')return{x:725,y:221,width:18,name:'높은 캣타워에서 식빵을 굽고 있어요',pose:'perching'};return{x:694,y:274,width:20,name:'캣타워 위에서 포근하게 식빵을 굽고 있어요',pose:'perching'};}

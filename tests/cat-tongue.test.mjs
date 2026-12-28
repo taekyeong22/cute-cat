@@ -40,5 +40,5 @@ for(const level of [1,6,12,18,25]){
 const src=f=>fs.readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 assert.match(src('closeups3d.js'),/placeTongue\(cat,\{length:licking\?/);
 const versions=new Set();for(const f of fs.readdirSync(new URL('../dist/',import.meta.url)).filter(f=>f.endsWith('.js')))for(const v of src(f).matchAll(/poses3d\.js\?v=(\d+)/g))versions.add(v[1]);
-assert.deepEqual([...versions],['131'],'All importers load one poses3d.js');
+assert.deepEqual([...versions],['132'],'All importers load one poses3d.js');
 console.log('Passed: mouth anchor at every growth stage; drinking, wet food, grooming and family licking tongues come out of the mouth.');

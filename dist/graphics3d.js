@@ -1,7 +1,7 @@
 import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
-import {createPlayProp} from './play-scenes3d.js?v=127';
-import {windowSwatch,wallShelfSwatch} from './nooks3d.js?v=125';
-import {T,group,box,ball,cyl,cone,line,star,heart,fish,flower,poop,tool,objectModel,curtainModel,createCat} from './models3d.js?v=117';
+import {createPlayProp} from './play-scenes3d.js?v=132';
+import {windowSwatch,wallShelfSwatch} from './nooks3d.js?v=132';
+import {EXTRA,T,group,box,ball,cyl,cone,line,star,heart,fish,flower,poop,tool,objectModel,curtainModel,createCat} from './models3d.js?v=132';
 
 // UI illustrations are rendered from the same low-poly meshes as the room.
 // A single offscreen renderer produces cached images, rather than one WebGL
@@ -12,6 +12,7 @@ export function initGraphics({makeRenderer,lightScene,clearGroup}){
  function swatch(item){const g=group(),c=item.color;
   if(item.slot==='wall'){box(g,'#bea786',0,-.05,.2,1.5,.12,1.2);const back=box(g,c,0,.65,-.32,1.5,1.35,.12),side=box(g,c,-.7,.65,.2,.12,1.35,1.15);const bm=wallPatternMaterial(item,c,[1.5,1.35]),sm=wallPatternMaterial(item,c,[1.15,1.35]);if(bm){back.material=bm;side.material=sm;}const f=flower(g,'#d4ae98',.15);f.position.set(.12,.76,-.23);}
   else if(item.slot==='floor'){const icing=floorIcing(item);for(let i=0;i<5;i++)for(let j=0;j<2;j++){box(g,new T.Color(floorPlankColor(item,i,j,c)).multiplyScalar(.96+(i%3)*.025).getStyle(),j*.72-.36,0,i*.25-.5,.71,.12,.24);if(icing)for(const e of [-1,1])box(g,icing,j*.72-.36+e*.3,.065,i*.25-.5,.03,.01,.17);}}
+  else if(item.slot==='rug'&&EXTRA.rug[item.kind]){EXTRA.buildRug(g,item);g.scale.setScalar(.5);}
   else if(item.slot==='rug'){const m=cyl(g,item.palette[0],0,.05,0,.8,.8,.09,20);m.scale.z=.7;const top=cyl(g,c,0,.11,0,.72,.72,.03,20);top.scale.z=.7;}
   else if(item.slot==='curtain'){box(g,'#bcd3d5',0,.55,0,1.1,1.3,.06);box(g,'#e9dcc5',0,.55,.055,.045,1.3,.04);for(const side of [-1,1]){const fabric=curtainModel(item);fabric.position.set(side*.44,.55,.12);fabric.scale.setScalar(.65);g.add(fabric);}box(g,'#b69a76',0,1.3,0,1.4,.06,.1);}
   else if(item.slot==='ornament'){
@@ -23,7 +24,7 @@ export function initGraphics({makeRenderer,lightScene,clearGroup}){
   }return g;
  }
  function model(key,item){
-  if(item){if(['head','neck','back','outfit','fur','face'].includes(item.slot)){const d={head:'head-none',neck:'neck-none',back:'back-none',outfit:'outfit-none',face:'face-none',fur:state.decor.fur,[item.slot]:item.id};return createCat(25,d,decorItem);}if(item.kind==='none')return objectModel('none');if(item.slot==='sill')return windowSwatch(item);if(item.slot==='wallshelf')return wallShelfSwatch(item);if(['wall','floor','rug','curtain','ornament'].includes(item.slot))return swatch(item);return objectModel(item.kind,item.color);}
+  if(item){if(['head','neck','back','outfit','fur','face'].includes(item.slot)){const d={head:'head-none',neck:'neck-none',back:'back-none',outfit:'outfit-none',face:'face-none',fur:state.decor.fur,[item.slot]:item.id};const cat=createCat(25,d,decorItem);if(cat.userData.cat.gearBack.userData.flat)cat.rotation.y=2.5;return cat;}if(item.kind==='none')return objectModel('none');if(item.slot==='sill')return windowSwatch(item);if(item.slot==='wallshelf')return wallShelfSwatch(item);if(['wall','floor','rug','curtain','ornament'].includes(item.slot))return swatch(item);return objectModel(item.kind,item.color);}
   if(['pet','pat','brush','teeth','shovel','churu','clippers','bathsoap','bathwater','bathdryer'].includes(key))return tool(key);
   if(key==='poop')return poop(null,.5);
   if(key==='blocks')return createPlayProp('block-cluster');

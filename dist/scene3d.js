@@ -1,26 +1,26 @@
-import {initServingGraphics} from './serving3d.js?v=118';
+import {initServingGraphics} from './serving3d.js?v=132';
 import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,restSurface,placeOnRestSurface,placeOnGround,catContactBounds} from './rest-surfaces.js?v=131';
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
 import {addLights,softRenderer,updateRoomLight,unlit,createFrameWatch,lowerQuality,lightQuality} from './room-light3d.js?v=131';
-import {initPlayGraphics} from './play3d.js?v=131';
-import {buildWindow,buildWallShelf,SILL_FALLBACK,WALL_SHELF_FALLBACK} from './nooks3d.js?v=125';
-import {T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=117';
+import {initPlayGraphics} from './play3d.js?v=132';
+import {buildWindow,buildWallShelf,SILL_FALLBACK,WALL_SHELF_FALLBACK} from './nooks3d.js?v=132';
+import {EXTRA,T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=132';
 import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
-import {initCloseups} from './closeups3d.js?v=131';
-import {initGraphics} from './graphics3d.js?v=127';
+import {initCloseups} from './closeups3d.js?v=132';
+import {initGraphics} from './graphics3d.js?v=132';
 import {createRoomViewControls,roomCameraPose} from './view3d.js?v=118';
-import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,settlesDown,settleRoomPose,SETTLE_TIME,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=131';
-import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=111';
-import {createRoomPlayGraphics} from './room-antics3d.js?v=131';
-import {updateBathCat} from './bath3d.js?v=111';
-import {createDogGraphics} from './dogs3d.js?v=131';
-import {createFamilyGraphics,familyRestTarget,familyGroomVeeGap,familyGroomLayout} from './family3d.js?v=131';
+import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,settlesDown,settleRoomPose,SETTLE_TIME,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=132';
+import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=132';
+import {createRoomPlayGraphics} from './room-antics3d.js?v=132';
+import {updateBathCat} from './bath3d.js?v=132';
+import {createDogGraphics} from './dogs3d.js?v=132';
+import {createFamilyGraphics,familyRestTarget,familyGroomVeeGap,familyGroomLayout} from './family3d.js?v=132';
 import {createRoomPathfinder} from './room-paths.js?v=94';
 import {continuousCatStep,continuousCatYaw,createCatAscent,createCatDescent,advanceCatAscent,advanceLitterRefusal} from './cat-motion.js?v=92';
 import {chooseRoomDropTarget} from './room-drop-targets.js?v=92';
 import {roomHidingSpots} from './room-hiding.js?v=92';
 import {separateRoomCats,roomCatObstacle,catCoreBounds} from './room-contact.js?v=94';
-import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,animateCatWheel} from './catwheel3d.js?v=131';
+import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,animateCatWheel} from './catwheel3d.js?v=132';
 
 const room=document.querySelector('#room');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -110,7 +110,7 @@ let hearthFront=null;
 function clearFloorSpot(candidates,radius,avoid=[],skip=[]){const rects=floorObstacles().filter(r=>!skip.includes(r.key)),b=roomWalkBounds();return candidates.find(([x,,z])=>x-radius>b.minX&&x+radius<b.maxX&&z-radius>b.minZ&&z+radius<b.maxZ&&!rects.some(r=>Math.hypot(x-Math.max(r.minX,Math.min(r.maxX,x)),z-Math.max(r.minZ,Math.min(r.maxZ,z)))<radius)&&avoid.every(p=>Math.hypot(x-p[0],z-p[2])>=radius*2))||null;}
 const HEARTH_RADIUS=.46*.8+.12,HEARTH_YAW=.35;
 function buildHearth(shelf){
- delete targets.hearth;delete targets.hearth2;hearthFront=null;if(shelf?.kind!=='fireplace'||!shelfModel)return;
+ delete targets.hearth;delete targets.hearth2;hearthFront=null;if(!shelf?.kind?.startsWith('fireplace')||!shelfModel)return;
  shelfModel.updateWorldMatrix(true,true);const at=(x,z)=>{const p=shelfModel.localToWorld(new T.Vector3(x,0,z));return[p.x,0,p.z];},near=[],far=[];
  // The hearth rug and the dozing cat sit right in front of the fire opening; a second cat lies beside it.
  // The raised window sill is no floor obstacle here.
@@ -175,11 +175,14 @@ function buildRoom(d){
  buildWallShelf(wallShelfModel,decorItem(d.wallshelf)||WALL_SHELF_FALLBACK);register(wallShelfModel,'wallShelf','벽선반 · 위로 올라가기');
  for(let i=0;i<4;i++){const h=.46+(i%2)*.06,book=box(world,['#b4bba2','#d1aaa2','#d6bf8f','#b5b6c8'][i],.60+i*.17,2.04+h/2,-2.48,.12,h,.27);prop(book,'shelf-book-'+i,'선반 위 작은 책 '+(i+1),'',2.04);wallShelfModel.userData.restObstacles.push(book);}
  const tiny=objectModel('green','#93a079');tiny.scale.setScalar(.37);tiny.position.set(1.81,2.04,-2.49);world.add(tiny);prop(tiny,'shelf-plant','선반 위 작은 화분','',2.04);wallShelfModel.userData.restObstacles.push(tiny);
- const rug=decorItem(d.rug),rugModel=group(world),r=cyl(rugModel,rug.palette?.[0]||rug.color,0,.08,0,1.74,1.74,.055,24);rugModel.name='central-room-rug';r.scale.z=.76;
+ const rug=decorItem(d.rug),rugModel=group(world);rugModel.name='central-room-rug';
+ if(EXTRA.rug[rug.kind]){const [r,rugTop]=EXTRA.buildRug(rugModel,rug);register(rugTop,'rug','러그 · 뒹굴뒹굴하기');groundSurfaces=[r,rugTop];decorTargets.rug=[r,rugTop];}else{
+ const r=cyl(rugModel,rug.palette?.[0]||rug.color,0,.08,0,1.74,1.74,.055,24);r.scale.z=.76;
  const rugTop=cyl(rugModel,rug.color,0,.113,0,1.62,1.62,.025,24);rugTop.scale.z=.76;register(rugTop,'rug','러그 · 뒹굴뒹굴하기');
  groundSurfaces=[r,rugTop];decorTargets.rug=[r,rugTop];
  for(let i=0;i<24;i++){const a=i*Math.PI/12,x=Math.cos(a)*1.5,z=Math.sin(a)*1.13;const stitch=box(rugModel,rug.palette?.[2]||'#d7debd',x,.132,z,.065,.008,.022);stitch.rotation.y=-a;}
  if(rug.kind==='snowflake')snowflakeRugPattern(rugModel);
+ }
  const bed=decorItem(d.bed);bedModel=addObject(bed.kind,bed.color,targets.bed,1.12,'bed',bed.name+' · 쉬러 가기');
  const shelf=decorItem(d.shelf);if(shelf.kind!=='none'){shelfModel=addObject(shelf.kind,shelf.color,[targets.shelf[0],0,targets.shelf[2]],1,'shelf',shelf.name+' · 위로 올라가기');shelfModel.rotation.y=Math.PI/2;}
  const toy=decorItem(d.toy);if(toy.kind!=='none'){toyModel=addObject(toy.kind,toy.color,[-2.95,.03,2.40],.85,'toy',toy.name+' · 장난치기');toyModel.rotation.y=Math.atan2(.98,.62);prop(toyModel,'toy',toy.name,' · 함께 놀기');}

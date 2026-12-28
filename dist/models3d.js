@@ -1,3 +1,4 @@
+import {moreModels} from './more-models3d.js?v=132';
 import {paintPhotoMesh,photoFurColor} from './photo-coat3d.js?v=111';
 export {paintPhotoMesh,photoFurColor};
 import * as T from './vendor/three.module.js';
@@ -27,7 +28,7 @@ export function flower(p,c='#d8a19c',size=.18){const g=group(p);for(let i=0;i<6;
 const heartPts=(s,n=20)=>Array.from({length:n},(_,i)=>{const t=i/n*Math.PI*2;return[s*Math.pow(Math.sin(t),3),s*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16+s*.12];});
 const glowMat=(c,k=.55)=>mat(c,{emissive:c,emissiveIntensity:k,roughness:.45});
 // Face gear is built in head space; surf(x,y) gives the z of the face surface there, so lenses and pins rest on it.
-export function faceAccessory(head,item,surf){const g=group(head);g.name='cat-face-gear';const kind=item?.kind,c=item?.color||'#3f3b3d';g.userData.kind=kind||'none';if(!kind||kind==='none')return g;
+export function faceAccessory(head,item,surf){const g=group(head);g.name='cat-face-gear';const kind=item?.kind,c=item?.color||'#3f3b3d';g.userData.kind=kind||'none';if(!kind||kind==='none')return g;if(EXTRA.face[kind]){EXTRA.face[kind](g,c,surf);return g;}
  if(kind==='sunglasses'||kind==='heartglasses'){
   const ex=.285,ey=-.01,frame=kind==='heartglasses'?'#c36a82':'#2c2a2b';
   for(const side of [-1,1]){const x=side*ex,z=surf(x,ey)+.045,lens=group(g,x,ey,z);lens.rotation.y=side*.32;
@@ -169,7 +170,7 @@ function holidayObject(g,kind,color){
   return true;}
  return false;
 }
-export function accessory(p,item,slot){const g=group(p),c=item?.color||'#d8a19c',kind=item?.kind;if(!kind||kind==='none')return g;
+export function accessory(p,item,slot){const g=group(p),c=item?.color||'#d8a19c',kind=item?.kind;if(!kind||kind==='none')return g;if(EXTRA[slot]?.[kind]){EXTRA[slot][kind](g,c);return g;}
  if(slot==='head'){
   if(kind==='crown'){cyl(g,c,0,.67,0,.38,.32,.15,8);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;cone(g,c,Math.cos(a)*.3,.86,Math.sin(a)*.3,.11,.3,4);}ball(g,'#de9995',0,.77,.33,.065);}
   else if(kind==='wizard'){cyl(g,'#8f7caa',0,.66,0,.59,.59,.07,10);cone(g,c,0,1.06,0,.42,.85,7);const s=star(g,'#f1d887',.12);s.position.set(0,1.03,.29);}
@@ -208,10 +209,10 @@ function createSeatedOutfit(parent,item,fit){
  const at=(m,x,t,extra)=>{m.position.set(x,Y(t),frontZ(x,Y(t),extra));return m;};
  if(kind==='cape'){const pin=star(P,'#e8cb81',.07);at(pin,0,.86,.03);return g;}
  function band(t,color,tube=.014){const y=Y(t),f=Math.sqrt(Math.max(.05,1-t*t)),m=mesh(P,new T.TorusGeometry(1,tube,4,18),color,0,y,0,(rx+.004)*f,(rz+.004)*f,1);m.rotation.x=Math.PI/2;return m;}
- const FULL=['santasuit','treesuit','elfsuit'].includes(kind),fluff='#f8f2ea',gold='#e3c36f',red='#cf5e5c';g.userData.fullBody=FULL;
+ const FULL=['santasuit','treesuit','elfsuit','spacesuit','dinosuit'].includes(kind),fluff='#f8f2ea',gold='#e3c36f',red='#cf5e5c';g.userData.fullBody=FULL;
  band(Math.cos(bottom)*1.0,kind==='bee'?'#78644f':kind==='santasuit'?fluff:kind==='treesuit'?gold:kind==='elfsuit'?red:trim,kind==='santasuit'?.05:.014);
  if(FULL){for(const i of [1,3,4]){const p=fit.parts?.[i];if(!p)continue;const m=mesh(g,p.geometry,c,p.position.x,p.position.y,p.position.z,p.scale.x*1.07,p.scale.y*1.07,p.scale.z*1.07,FS);m.name='outfit-pants';}
-  if(kind!=='treesuit'){band(-.12,'#3f3532',.03);const buckle=box(P,gold,0,0,0,.11,.08,.02);at(buckle,0,-.12,.03);box(P,'#3f3532',buckle.position.x,buckle.position.y,buckle.position.z+.012,.06,.035,.01);}
+  if(['santasuit','elfsuit'].includes(kind)){band(-.12,'#3f3532',.03);const buckle=box(P,gold,0,0,0,.11,.08,.02);at(buckle,0,-.12,.03);box(P,'#3f3532',buckle.position.x,buckle.position.y,buckle.position.z+.012,.06,.035,.01);}
   if(kind==='santasuit'){line(P,[[0,Y(.95),frontZ(0,Y(.95),.015)],[0,Y(.05),frontZ(0,Y(.05),.015)]],fluff,.035);for(const t of [.25,.6])at(ball(P,fluff,0,0,0,.035),0,t,.04);}
   if(kind==='treesuit'){const pts=[];for(let i=0;i<=12;i++){const t=-.45+i*.11,x=(i%2?.22:-.22)*Math.sqrt(Math.max(.1,1-t*t));pts.push([x,Y(t),frontZ(x,Y(t),.02)]);}line(P,pts.map(p=>[p[0],p[1],p[2]+.012]),gold,.024);const cols=['#d1605e','#e5c06c','#8dbbe0','#d1605e','#f4efe2'];[[-.14,-.3],[.16,-.05],[-.12,.2],[.13,.45],[0,-.48]].forEach(([x,t],i)=>at(ball(P,cols[i],0,0,0,.035),x,t,.03).material=mat(cols[i],{metalness:.3,roughness:.35}));const s=star(P,gold,.075);at(s,0,.75,.03);s.material=mat(gold,{emissive:gold,emissiveIntensity:.35});}
   if(kind==='elfsuit'){for(let i=0;i<9;i++){const a=-Math.PI*.8+i*Math.PI*1.6/8,x=Math.sin(a)*rx*.62,y=Y(.86),z=Math.cos(a)*rz*.62,pt=cone(P,red,x,y-.05,z,.075,.15,3);pt.rotation.x=Math.PI;pt.rotation.y=a;if(Math.abs(a)<1.3)ball(P,gold,x*1.08,y-.14,z*1.08+.01,.022).material=mat(gold,{metalness:.4,roughness:.3});}}
@@ -225,7 +226,7 @@ function createSeatedOutfit(parent,item,fit){
   const yT=Y(-.2),yB=.03,rT=rx*Math.sqrt(1-.04),rB=.44*bw,zs=Math.min(rz/rx,.3/rB);const skirt=mesh(P,new T.CylinderGeometry(rT,rB,1,16,1,true),c,0,(yT+yB)/2,-.02,1,yT-yB,zs,{side:T.DoubleSide,...FS});
   const hem=mesh(P,new T.TorusGeometry(1,.016,4,18),trim,0,yB,-.02,rB,rB*zs,1);hem.rotation.x=Math.PI/2;
   if(kind==='dress-berry'){for(const x of [-.1,.1])at(sphere(P,trim,0,0,0,.09,.05,.025),x,.86,.01);const berry=at(ball(P,'#c68188',0,0,0,.05,.06,.025),0,.4,.03);flower(P,'#94a57b',.02).position.copy(berry.position).add(new T.Vector3(0,.055,.01));}
-  else{const f=flower(P,'#f6e2b9',.055);at(f,.15,.4,.02);}
+  else if(!EXTRA.outfit[kind]){const f=flower(P,'#f6e2b9',.055);at(f,.15,.4,.02);}
  }else if(kind==='overalls'){
   const bib=box(P,'#7298b3',0,0,0,.24,.17,.025);at(bib,0,-.05,.012);for(const x of [-.12,.12]){line(P,[[x,Y(.95),frontZ(x,Y(.95),.02)],[x,Y(.15),frontZ(x,Y(.15),.02)]],c==='#7298b3'?trim:'#7298b3',.022);at(ball(P,'#e7ce85',0,0,0,.022),x,.28,.035);}
  }else if(kind==='cardigan'){
@@ -238,8 +239,9 @@ function createSeatedOutfit(parent,item,fit){
  }else if(kind==='pajama'){
   for(const t of [-.3,.1,.5])at(ball(P,trim,0,0,0,.014),0,t,.015);for(const [x,t] of [[-.15,.2],[.15,-.2]])at(star(P,'#f1d68c',.04),x,t,.015);
  }
+ EXTRA.outfit[kind]?.sit({P,g,fit,c,Y,at,band,frontZ,FS,rx,ry,rz,cy});if(kind==='vest')return g;
  // sleeves: a looser hex tube over the upper front leg, with a trim cuff, so the paw stays joined to the body
- for(const leg of fit.legs){const s=mesh(leg,leg.geometry,c,0,.18,0,1.32,.64,1.32,FS);s.name='outfit-sleeve';g.userData.sleeves.push(s);if(FULL){const cuff=mesh(leg,leg.geometry,kind==='santasuit'?fluff:kind==='treesuit'?gold:red,0,-.13,0,kind==='santasuit'?1.55:1.42,.11,kind==='santasuit'?1.55:1.42,FS);cuff.name='outfit-cuff';g.userData.sleeves.push(cuff);}}
+ for(const leg of fit.legs){const s=mesh(leg,leg.geometry,c,0,.18,0,1.32,.64,1.32,FS);s.name='outfit-sleeve';g.userData.sleeves.push(s);if(FULL){const cuff=mesh(leg,leg.geometry,kind==='santasuit'?fluff:kind==='treesuit'?gold:kind==='elfsuit'?red:kind==='spacesuit'?'#c3cad0':'#eef0cf',0,-.13,0,kind==='santasuit'?1.55:1.42,.11,kind==='santasuit'?1.55:1.42,FS);cuff.name='outfit-cuff';g.userData.sleeves.push(cuff);}}
  return g;
 }
 export function createOutfit(parent,item,baby,teen){
@@ -536,7 +538,7 @@ function expandedRoomObject(g,kind,color){
  return true;
 }
 export function objectModel(kind,color='#a7b99d'){
- const g=group();if(holidayObject(g,kind,color)||expandedRoomObject(g,kind,color))return g;
+ const g=group();if(EXTRA.room[kind]){EXTRA.room[kind](g,color);return g;}if(holidayObject(g,kind,color)||expandedRoomObject(g,kind,color))return g;
  if(kind==='cloudmobile'||kind==='lanterns'){
   line(g,[[-1.9,0,0],[0,-.20,.03],[1.9,0,0]],'#a89578',.015);for(let i=0;i<5;i++){const x=(i-2)*.75,y=-.18-Math.sin((i+1)/6*Math.PI)*.13;line(g,[[x,y,0],[x,y-.25,0]],'#b8ac92',.01);
    if(kind==='lanterns'){sphere(g,[color,'#e9d7a5','#b2c6b1'][i%3],x,y-.43,0,.21,.25,.21);cyl(g,'#b59f7e',x,y-.19,0,.08,.08,.05,8);}
@@ -669,3 +671,5 @@ export function objectModel(kind,color='#a7b99d'){
 
  return g;
 }
+// v132: themed items (more-models3d.js) built with the helpers above.
+export const EXTRA=moreModels({T,group,box,ball,sphere,cyl,cone,line,polygon,star,flower,mat,mesh});
