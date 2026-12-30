@@ -1,9 +1,9 @@
-import {createKissLips,applyKissExpression} from './affection3d.js?v=133';
-import {T,group,box,ball,sphere,line,mat,poop,tool,objectModel,createCat,animateChuruStick,catSurfaceAnchor} from './models3d.js?v=133';
-import {applyPatPose,placeTongue} from './poses3d.js?v=133';
-import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=133';
-import {createNailGraphics} from './nails3d.js?v=133';
-import {updateBathCat,bathScreenZones} from './bath3d.js?v=133';
+import {createKissLips,applyKissExpression} from './affection3d.js?v=137';
+import {T,group,box,ball,sphere,line,mat,poop,tool,objectModel,createCat,animateChuruStick,catSurfaceAnchor} from './models3d.js?v=137';
+import {applyPatPose,placeTongue} from './poses3d.js?v=137';
+import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=137';
+import {createNailGraphics} from './nails3d.js?v=137';
+import {updateBathCat,bathScreenZones} from './bath3d.js?v=137';
 
 // One reusable canvas follows the existing care dialogs. Their saved progress,
 // gesture handling and rewards continue to use the same game state.

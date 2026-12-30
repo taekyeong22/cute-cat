@@ -122,8 +122,8 @@ const XMAS_MODELS={
   for(let i=0;i<pts.length-1;i++)line(g,[pts[i],pts[i+1]],i%2?XR:XICE,.055);
   for(let i=1;i<pts.length-1;i++)ball(g,i%2?XR:XICE,...pts[i],.055);
   line(g,[[.56,1.5,0],[.56,1.4,0]],'#9c8a6c',.012);
-  cyl(g,XGOLD,.56,1.24,0,.1,.3,.3,8);xtorus(g,XGOLD_D,.56,1.09,0,.3,.02,4,16).rotation.x=Math.PI/2;
-  mesh(g,new T.SphereGeometry(.09,8,6),'#fff3cc',.56,1.08,0,1,1,1,xglow('#ffe39a',1.3)).castShadow=false;},
+  cyl(g,XGOLD,.56,1.24,0,.1,.3,.3,8).name='lamp-glow';xtorus(g,XGOLD_D,.56,1.09,0,.3,.02,4,16).rotation.x=Math.PI/2;
+  const bulb=mesh(g,new T.SphereGeometry(.09,8,6),'#fff3cc',.56,1.08,0,1,1,1,xglow('#ffe39a',1.3));bulb.castShadow=false;bulb.name='lamp-glow';},
  poinsettia(root,color){const g=group(root),red=color||XR;
   cyl(g,XGOLD,0,.2,0,.3,.22,.4,10);cyl(g,XGOLD_D,0,.41,0,.33,.33,.06,10);cyl(g,XG,0,.2,0,.275,.255,.08,10);cyl(g,'#6f5442',0,.42,0,.28,.28,.03,10);
   const leaf=(c,a,len,w,tilt,y)=>{const p=group(g,0,y,0);p.rotation.y=a;const l=ball(p,c,len*.55,0,0,len*.55,.035,w);l.rotation.z=tilt;return l;};
@@ -568,11 +568,11 @@ export function objectModel(kind,color='#a7b99d'){
   const liquid=group(g);liquid.name='drinking-water-group';const water=cyl(liquid,'#9bc3ce',0,.205,0,.285,.285,.018,24);water.material=mat('#9bc3ce',{roughness:.20,metalness:.12});water.name='drinking-water';line(liquid,[[-.14,.219,-.05],[-.04,.22,-.10],[.07,.22,-.08]],'#e1f1e9',.012);g.userData.waterHeight=.205;
  }else if(['paperlamp','starlamp','tuliplamp','cubelamp'].includes(kind)){
   cyl(g,'#bca080',0,.075,0,.28,.32,.13,12);const glow=mat(color,{emissive:color,emissiveIntensity:.18,roughness:.6});
-  if(kind==='cubelamp'){box(g,'#c7ac89',0,.19,0,.58,.15,.50);const light=box(g,color,0,.51,0,.48,.52,.42);light.material=glow;for(const x of [-.25,.25])box(g,'#d2be98',x,.51,0,.026,.55,.46);}
+  if(kind==='cubelamp'){box(g,'#c7ac89',0,.19,0,.58,.15,.50);const light=box(g,color,0,.51,0,.48,.52,.42);light.material=glow;light.name='lamp-glow';for(const x of [-.25,.25])box(g,'#d2be98',x,.51,0,.026,.55,.46);}
   else{cyl(g,'#c4a983',0,.53,0,.036,.045,.91,8);
-   if(kind==='paperlamp'){const shade=sphere(g,color,0,1.04,0,.43,.46,.38);shade.material=glow;for(const y of [.75,.91,1.08,1.25]){const radius=.4*Math.sqrt(Math.max(.1,1-((y-1.04)/.46)**2)),band=mesh(g,new T.TorusGeometry(radius,.009,4,20),'#cdbd9c',0,y,0);band.rotation.x=Math.PI/2;}cyl(g,'#b59b75',0,1.48,0,.09,.09,.03,10);}
-   if(kind==='starlamp'){const light=star(g,color,.48);light.position.set(0,1.12,0);light.material=glow;ball(g,'#f3e6bb',-.10,1.22,.10,.04);}
-   if(kind==='tuliplamp'){line(g,[[0,.15,0],[.06,.65,0],[0,1.02,0]],'#99ae8c',.04);for(let i=0;i<5;i++){const a=i*Math.PI*2/5,petal=sphere(g,color,Math.cos(a)*.18,1.12,Math.sin(a)*.18,.16,.27,.12);petal.rotation.z=-Math.cos(a)*.28;petal.rotation.x=Math.sin(a)*.28;petal.material=glow;}ball(g,'#efddb0',0,1.12,0,.18,.12,.18);sphere(g,'#a6bb98',-.15,.70,.03,.22,.07,.12).rotation.z=.4;}
+   if(kind==='paperlamp'){const shade=sphere(g,color,0,1.04,0,.43,.46,.38);shade.material=glow;shade.name='lamp-glow';for(const y of [.75,.91,1.08,1.25]){const radius=.4*Math.sqrt(Math.max(.1,1-((y-1.04)/.46)**2)),band=mesh(g,new T.TorusGeometry(radius,.009,4,20),'#cdbd9c',0,y,0);band.rotation.x=Math.PI/2;}cyl(g,'#b59b75',0,1.48,0,.09,.09,.03,10);}
+   if(kind==='starlamp'){const light=star(g,color,.48);light.position.set(0,1.12,0);light.material=glow;light.name='lamp-glow';ball(g,'#f3e6bb',-.10,1.22,.10,.04);}
+   if(kind==='tuliplamp'){line(g,[[0,.15,0],[.06,.65,0],[0,1.02,0]],'#99ae8c',.04);for(let i=0;i<5;i++){const a=i*Math.PI*2/5,petal=sphere(g,color,Math.cos(a)*.18,1.12,Math.sin(a)*.18,.16,.27,.12);petal.rotation.z=-Math.cos(a)*.28;petal.rotation.x=Math.sin(a)*.28;petal.material=glow;petal.name='lamp-glow';}ball(g,'#efddb0',0,1.12,0,.18,.12,.18);sphere(g,'#a6bb98',-.15,.70,.03,.22,.07,.12).rotation.z=.4;}
   }
  }else if(['igloobed','suitcasebed','moonbed','hammockbed'].includes(kind)){
   if(kind==='igloobed'){sphere(g,color,0,.55,-.20,.73,.65,.61);sphere(g,'#8d9b9e',0,.40,.37,.43,.37,.06);cyl(g,'#a9bcc1',0,.10,.40,.70,.70,.16,20);}
@@ -594,9 +594,9 @@ export function objectModel(kind,color='#a7b99d'){
   else for(let i=0;i<5;i++){const a=i*2.4,y=.67+i*.11;line(g,[[0,.46,0],[Math.cos(a)*.1,y,Math.sin(a)*.1]],'#7f9262',.018);if(kind==='flower'){const f=flower(g,color,.16);f.position.set(Math.cos(a)*.2,y+.17,Math.sin(a)*.2);f.rotation.x=-.2;}else{const leaf=ball(g,color,Math.cos(a)*.22,y,Math.sin(a)*.22,.15,.3,.08);leaf.rotation.z=-Math.cos(a)*.7;leaf.rotation.y=a;}}
  }else if(['mushroom','moonlamp','floorlamp'].includes(kind)){
   cyl(g,'#c9b18c',0,.08,0,.3,.36,.13,10);cyl(g,'#d6bd96',0,.58,0,.04,.055,1.1,8);
-  if(kind==='mushroom'){const cap=sphere(g,color,0,.87,0,.55,.4,.45);cyl(g,'#f5dcb2',0,.77,0,.53,.5,.06,12);for(const x of [-.2,.2])ball(g,'#f2d8c8',x,1.11,.22,.1,.03,.09);}
-  else if(kind==='moonlamp'){const shape=new T.Shape();shape.absarc(0,0,.48,.65,Math.PI*1.9,false);shape.quadraticCurveTo(.1,-.16,.38,.29);const moon=mesh(g,new T.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:false}),'#ebd18c',0,1.23,-.05);}
-  else cyl(g,color,0,1.3,0,.32,.55,.56,10);
+  if(kind==='mushroom'){const cap=sphere(g,color,0,.87,0,.55,.4,.45);cap.name='lamp-glow';cyl(g,'#f5dcb2',0,.77,0,.53,.5,.06,12).name='lamp-glow';for(const x of [-.2,.2])ball(g,'#f2d8c8',x,1.11,.22,.1,.03,.09);}
+  else if(kind==='moonlamp'){const shape=new T.Shape();shape.absarc(0,0,.48,.65,Math.PI*1.9,false);shape.quadraticCurveTo(.1,-.16,.38,.29);const moon=mesh(g,new T.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:false}),'#ebd18c',0,1.23,-.05);moon.name='lamp-glow';}
+  else cyl(g,color,0,1.3,0,.32,.55,.56,10).name='lamp-glow';
  }else if(kind==='basketbed'||kind==='cloudbed'){
   if(kind==='basketbed'){
    const ring=mesh(g,new T.TorusGeometry(.56,.11,5,16),color,0,.23,0);ring.rotation.x=Math.PI/2;ring.scale.y=.82;

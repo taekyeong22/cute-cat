@@ -132,6 +132,19 @@ export function updateRoomLight(scene,{night,clear,dim,centerX=0,fire=null,tree=
  const [whole,hearth,lit]=L.warm,k=L.look.warmI;whole.position.set(centerX-.3,2.9,2.8);whole.intensity=(fire||tree?9:14)*k;
  hearth.intensity=fire?6*k:0;if(fire)hearth.position.copy(fire);lit.intensity=tree?7*k:0;if(tree)lit.position.copy(tree);
 }
+// The chosen lamp shines while the cats sleep: its shade lights up and a soft warm halo surrounds it.
+export const LAMP={glow:1.15,halo:.55,size:2.1,point:16};
+let haloMap=null;
+function halo(){if(!haloMap){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);haloMap=new T.CanvasTexture(c);}return haloMap;}
+export function lampShine(model,on){
+ if(!model)return;let L=model.userData.shine;
+ if(!L){const parts=[],at=new T.Box3();model.updateWorldMatrix(true,true);model.traverse(o=>{if(o.isMesh&&o.name==='lamp-glow'){const base=o.material.userData.base,own=o.material=o.material.clone();own.userData={glowReady:true};parts.push({own,color:base?new T.Color(base.color):own.color.clone(),emissive:base?new T.Color(base.emissive):own.emissive.clone(),k:own.emissiveIntensity});at.expandByObject(o);}});
+  if(!parts.length){model.userData.shine={parts};return;}
+  const s=new T.Sprite(new T.SpriteMaterial({map:halo(),color:'#ffc877',transparent:true,opacity:LAMP.halo,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));s.position.copy(model.worldToLocal(at.getCenter(new T.Vector3())));s.scale.setScalar(LAMP.size/model.scale.x);s.raycast=()=>{};s.renderOrder=6;model.add(s);L=model.userData.shine={parts,s};}
+ if(!L.s||L.on===on)return;L.on=on;L.s.visible=on;
+ for(const p of L.parts){if(on){p.own.color.copy(p.color).multiplyScalar(.35);p.own.emissive.copy(p.color).lerp(new T.Color('#ffd58a'),.55);p.own.emissiveIntensity=LAMP.glow;}else{p.own.color.copy(p.color);p.own.emissive.copy(p.emissive);p.own.emissiveIntensity=p.k;if(p.k>0&&p.emissive.getHex()){p.own.color.multiplyScalar(p.k>=.85?0:.3);p.own.emissive.multiplyScalar(.62);}}}
+}
+
 // The view outside the window has its own daylight, so the room lights do not touch it.
 const flat=new Map();
 export function unlit(group){group.traverse(o=>{if(!o.isMesh||o.material.isMeshBasicMaterial)return;const key=o.material.color.getHexString();if(!flat.has(key))flat.set(key,new T.MeshBasicMaterial({color:o.material.color.clone().multiplyScalar(1.05)}));o.material=flat.get(key);o.castShadow=false;});}
@@ -185,7 +198,7 @@ export function softRenderer(r){
  function run(m,uniforms,to){for(const [k,v]of Object.entries(uniforms)){const u=m.uniforms[k];if(Array.isArray(v))u.value.set(...v);else u.value=v;}const kit=screenKit();kit.quad.material=m;r.setRenderTarget(to);draw(kit.scene,kit.camera);}
  // Lamps, bulbs and flames glow by themselves; with the new exposure their base colour steps back once (flames: fully).
  // The painted contact shadow is only needed while the corner shading is off.
- function visit(scene,q){hidden.length=0;scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(m.emissive&&!m.userData.glowReady){m.userData.glowReady=true;if(m.emissiveIntensity>0&&m.emissive.getHex()){m.color.multiplyScalar(m.emissiveIntensity>=.85?0:.3);m.emissive.multiplyScalar(.62);}}if(q.ao&&o.visible&&o.name==='soft-contact-shadow'){o.visible=false;hidden.push(o);}});}
+ function visit(scene,q){hidden.length=0;scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(m.emissive&&!m.userData.glowReady){m.userData.glowReady=true;if(m.emissiveIntensity>0&&m.emissive.getHex()){m.userData.base={color:m.color.getHex(),emissive:m.emissive.getHex()};m.color.multiplyScalar(m.emissiveIntensity>=.85?0:.3);m.emissive.multiplyScalar(.62);}}if(q.ao&&o.visible&&o.name==='soft-contact-shadow'){o.visible=false;hidden.push(o);}});}
  function shadowsFor(scene){const L=scene.userData.light;L.d.shadow.radius=level>1?2:1;if(L.beam){const on=L.look.beamI>0&&level>1;L.beam.shadow.radius=on?2:0;L.beam.shadow.autoUpdate=on;}}
  const blank=(w,h)=>{const gl=r.getContext(),row=new Uint8Array(w*4);for(const y of [.35,.5,.65]){gl.readPixels(0,Math.floor(h*y),w,1,gl.RGBA,gl.UNSIGNED_BYTE,row);if(row.some((v,i)=>v!==row[i%4]))return false;}return true;};
  r.render=(scene,camera)=>{

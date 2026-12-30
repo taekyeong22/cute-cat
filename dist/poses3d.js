@@ -1,4 +1,4 @@
-import {EXTRA,T,group,mesh,catRoundMesh as plush,line,box,star,flower,cone,paintCalicoMesh,paintPhotoMesh} from './models3d.js?v=133';
+import {EXTRA,T,group,mesh,catRoundMesh as plush,line,box,star,flower,cone,paintCalicoMesh,paintPhotoMesh} from './models3d.js?v=137';
 
 // The same soft head, short rounded limbs and coat are used in every posture.
 function ensureQuad(cat){

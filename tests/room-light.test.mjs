@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as T from '../dist/vendor/three.module.js';
-import {LOOKS,QUALITY,roomLook,addLights,updateRoomLight,unlit,createFrameWatch,lightQuality,lowerQuality,softRenderer,shaftLook} from '../dist/room-light3d.js';
+import {LOOKS,QUALITY,roomLook,addLights,updateRoomLight,unlit,createFrameWatch,lightQuality,lowerQuality,lampShine,softRenderer,shaftLook} from '../dist/room-light3d.js';
 const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
 // --- looks -------------------------------------------------------------------------------------------
 {
@@ -74,5 +74,22 @@ const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8')
  assert.match(scene,/if\(roomSky\.night\)globalThis\.nyangRoomDim=/,'Fairy lights and the fire glow at night');
  // The mask in the shader must match the window built in the room.
  assert.match(scene,/group\(world,-2\.65,2\.07,-3\.37\)/);assert.match(src('room-light3d.js'),/WINDOW=\{x:-2\.65,y:2\.1,z:-3\.37/);
+}
+// --- v137: the chosen lamp shines while the cats sleep ---------------------------------------------------
+{
+ const models=src('models3d.js');assert((models.match(/name='lamp-glow'/g)||[]).length>=9,'every lamp marks the part that shines');
+ const scene=src('scene3d.js');assert.match(scene,/lampShine\(decorTargets\.lamp\?\.\[0\],lampLight\.intensity>0\)/);
+ const fake={getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})},before=globalThis.document;globalThis.document={createElement:()=>fake};
+ const lamp=new T.Group(),shared=new T.MeshStandardMaterial({color:'#dba49a'}),shade=new T.Mesh(new T.BoxGeometry(),shared),other=new T.Mesh(new T.BoxGeometry(),shared);shade.name='lamp-glow';shade.position.y=1;lamp.add(shade,other);
+ lampShine(lamp,true);const halo=lamp.children.find(o=>o.isSprite);assert(halo&&halo.visible&&Math.abs(halo.position.y-1)<1e-6,'a halo sits on the shade');
+ assert(shade.material.emissiveIntensity>=1&&shade.material.emissive.getHex()>0,'the shade shines');assert.equal(other.material,shared);assert.equal(shared.emissive.getHex(),0,'furniture of the same colour stays unlit');
+ lampShine(lamp,false);assert(!halo.visible);assert.equal(shade.material.emissive.getHex(),0);assert.equal(shade.material.color.getHex(),shared.color.getHex(),'waking restores the colour');
+ lampShine(lamp,true);lampShine(lamp,true);assert.equal(lamp.children.filter(o=>o.isSprite).length,1,'only one halo');lampShine(null,true);
+ // A material the room or a shop picture already toned down must not be toned a second time.
+ const toned=new T.MeshStandardMaterial({color:'#c0a080',emissive:'#c0a080',emissiveIntensity:.18}),raw=toned.color.clone();
+ toned.userData={glowReady:true,base:{color:raw.getHex(),emissive:raw.getHex()}};toned.color.multiplyScalar(.3);toned.emissive.multiplyScalar(.62);const expected=toned.color.getHex();
+ const again=new T.Group(),cap=new T.Mesh(new T.BoxGeometry(),toned);cap.name='lamp-glow';again.add(cap);lampShine(again,true);lampShine(again,false);
+ assert.equal(cap.material.color.getHex(),expected,'waking after a shop picture keeps the lamp colour');
+ assert.match(src('room-light3d.js'),/m\.userData\.base=\{color:m\.color\.getHex\(\)/,'the original is stored before toning');globalThis.document=before;
 }
 console.log('Room light checks passed');

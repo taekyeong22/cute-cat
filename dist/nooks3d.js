@@ -2,7 +2,7 @@
 // The room (scene3d.js) and the shop thumbnails (graphics3d.js) share these builders.
 // Sizes and places match the old fixed window and shelf, and trims hang below or in front of the seats,
 // so the sill and shelf pads where cats rest are unchanged.
-import {EXTRA,group,box,ball,mat} from './models3d.js?v=133';
+import {EXTRA,group,box,ball,mat} from './models3d.js?v=137';
 
 export const SILL_FALLBACK={id:'sill-cream',kind:'plain',color:'#f3ead5',bars:'#fff0d7',sill:'#c6ae85'};
 export const WALL_SHELF_FALLBACK={id:'wallshelf-oak',kind:'plain',color:'#bea381'};

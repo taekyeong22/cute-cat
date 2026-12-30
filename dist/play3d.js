@@ -1,6 +1,6 @@
-import {T,group,createCat,catGrowthProfile} from './models3d.js?v=133';
-import {applyPlayPose,resetCatPose} from './poses3d.js?v=133';
-import {createPlaySet,createPlayProp,createTetrisBlock} from './play-scenes3d.js?v=133';
+import {T,group,createCat,catGrowthProfile} from './models3d.js?v=137';
+import {applyPlayPose,resetCatPose} from './poses3d.js?v=137';
+import {createPlaySet,createPlayProp,createTetrisBlock} from './play-scenes3d.js?v=137';
 import {contactShadow} from './render-quality.js?v=92';
 
 // All minigames share one live canvas. Existing DOM controls still own hit

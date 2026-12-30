@@ -1,26 +1,26 @@
-import {initServingGraphics} from './serving3d.js?v=133';
+import {initServingGraphics} from './serving3d.js?v=137';
 import {restAnchor,centeredRestAnchor,restFacingYaw,fitRestingCat,restBounds,restSurface,placeOnRestSurface,placeOnGround,catContactBounds} from './rest-surfaces.js?v=131';
 import {contactShadow,surfaceMaterial} from './render-quality.js?v=92';
-import {addLights,softRenderer,updateRoomLight,unlit,createFrameWatch,lowerQuality,lightQuality} from './room-light3d.js?v=136';
-import {initPlayGraphics} from './play3d.js?v=133';
-import {buildWindow,buildWallShelf,SILL_FALLBACK,WALL_SHELF_FALLBACK} from './nooks3d.js?v=133';
-import {EXTRA,T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=133';
+import {addLights,softRenderer,updateRoomLight,lampShine,LAMP,unlit,createFrameWatch,lowerQuality,lightQuality} from './room-light3d.js?v=137';
+import {initPlayGraphics} from './play3d.js?v=137';
+import {buildWindow,buildWallShelf,SILL_FALLBACK,WALL_SHELF_FALLBACK} from './nooks3d.js?v=137';
+import {EXTRA,T,group,box,ball,sphere,cyl,cone,line,mesh,mat,star,flower,fish,poop,objectModel,curtainModel,createCat,snowflakeRugPattern} from './models3d.js?v=137';
 import {wallPatternMaterial,floorPlankColor,floorIcing} from './decor-patterns3d.js?v=122';
-import {initCloseups} from './closeups3d.js?v=133';
-import {initGraphics} from './graphics3d.js?v=133';
+import {initCloseups} from './closeups3d.js?v=137';
+import {initGraphics} from './graphics3d.js?v=137';
 import {createRoomViewControls,roomCameraPose} from './view3d.js?v=118';
-import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,settlesDown,settleRoomPose,SETTLE_TIME,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=133';
-import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=133';
-import {createRoomPlayGraphics} from './room-antics3d.js?v=133';
-import {updateBathCat} from './bath3d.js?v=133';
-import {createDogGraphics} from './dogs3d.js?v=133';
-import {createFamilyGraphics,familyRestTarget,seatFitsTwo,familyGroomVeeGap,familyGroomLayout,familyContactGap} from './family3d.js?v=133';
+import {resetCatPose,applyPlayPose,applyScratchPose,applyLoafPose,applyRoomIdlePose,applyPostMealGroomPose,applyKneadPose,applyRoomAwakePose,applyRoomJumpPose,captureRoomPose,blendRoomPose,settlesDown,settleRoomPose,SETTLE_TIME,animateRoomToy,applyDrinkPose,drinkingAnchor,applyEatPose,eatingAnchor,applyMealRetreatPose,applyLitterPose,litterAnchor,applyPerchPose,applyCuddleSleepPose,applyRoomRunPose,applySharedRestPose,applySharedPlayPose,bugWithinReach} from './poses3d.js?v=137';
+import {createBuriedWaste,updateBuriedWaste} from './litter-sand3d.js?v=137';
+import {createRoomPlayGraphics} from './room-antics3d.js?v=137';
+import {updateBathCat} from './bath3d.js?v=137';
+import {createDogGraphics} from './dogs3d.js?v=137';
+import {createFamilyGraphics,familyRestTarget,seatFitsTwo,familyGroomVeeGap,familyGroomLayout,familyContactGap} from './family3d.js?v=137';
 import {createRoomPathfinder} from './room-paths.js?v=94';
 import {continuousCatStep,continuousCatYaw,createCatAscent,createCatDescent,advanceCatAscent,advanceLitterRefusal} from './cat-motion.js?v=92';
 import {chooseRoomDropTarget} from './room-drop-targets.js?v=92';
 import {roomHidingSpots} from './room-hiding.js?v=92';
 import {separateRoomCats,roomCatObstacle,catCoreBounds} from './room-contact.js?v=94';
-import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,animateCatWheel} from './catwheel3d.js?v=133';
+import {catWheelAnchor,catWheelDropPoint,applyCatWheelPose,placeCatOnWheel,animateCatWheel} from './catwheel3d.js?v=137';
 
 const room=document.querySelector('#room');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -480,7 +480,7 @@ function updateCat(d,t,dt){
  const actor=ids.map(getCatActor).find(c=>(c.userData.pose===key||(c.userData.pose==='shared-play'&&c.userData.motionKind===key))&&!c.userData.walking&&c.userData.interactionReady);const away=actor&&model?(model.userData.playRest?.position||model.position).clone().sub(actor.position).setY(0).normalize():null;animateRoomToy(model,kind,t,!!actor&&!reduced,away);}
  for(const [key,model]of [['furniture',furnitureModel],['tower2',secondTowerModel]])animateCatWheel(model,dt,!reduced&&ids.some(id=>{const c=getCatActor(id);return c.userData.pose==='wheel'&&c.userData.motionKind===key&&!c.userData.walking&&c.userData.interactionReady;}));
  roomCat=getCatActor(activeCatId());catPosition=roomCat.userData.logicalPosition;activeRestModel=roomCat.userData.restModel;registerCat();
- const lampPoint=roomPlayGraphics.lightPosition();if(lampPoint)lampLight.position.copy(lampPoint);lampLight.intensity=ids.some(id=>familyCat(id).sleeping)&&decorItem(d.lamp)?.kind!=='none'?6:0;const dim=ids.every(id=>familyCat(id).sleeping)?.55:1;globalThis.nyangRoomDim=dim;
+ const lampPoint=roomPlayGraphics.lightPosition();if(lampPoint)lampLight.position.copy(lampPoint);lampLight.intensity=ids.some(id=>familyCat(id).sleeping)&&decorItem(d.lamp)?.kind!=='none'?LAMP.point:0;lampShine(decorTargets.lamp?.[0],lampLight.intensity>0);const dim=ids.every(id=>familyCat(id).sleeping)?.55:1;globalThis.nyangRoomDim=dim;
 }
 let catHotspot=null,familyHotspot=null;
 function familyModels(){return{bed:bedModel,furniture:furnitureModel,cushion:cushionModel,bed2:secondBedModel,tower2:secondTowerModel,window:windowSill,yarn:yarnModel,toy:toyModel,shelf:shelfModel,wallShelf:wallShelfModel,toilets:toiletModels,actors:Array.from(catActors.values()),walls:roomWalkBounds()};}
