@@ -36,6 +36,7 @@
 | 공의 바닥·러그 겹침 | `family3d.js`, `rest-surfaces.js`의 `placeRoomToyOnGround()` | 회전한 모델의 최저점 기준으로 높이 보정 |
 | 고양이/가구 모델·성장별 형태 | `models3d.js`, `cat-shape.js` | `poses3d.js`, `render-quality.js` |
 | 방 렌더링·시설 배치·이름표 위치 | `scene3d.js` | `models3d.js`, `family3d.js` |
+| 게임 아이콘·홈 화면 이름 | `apple-touch-icon.png`, `favicon.png` | `index.html`의 `<head>`. 그림을 바꾸면 링크의 `?v=`도 올린다 |
 | 조명·그림자·색감·그림 품질 단계 | `room-light3d.js` | `scene3d.js`의 `makeRenderer()`·`lightScene()`·`lightRoom()` |
 | 카메라·터치·안아 들기·내려놓기 | `view3d.js`, `room-drop-targets.js` | `scene3d.js` |
 | 밥 선택·식사·식후 그루밍 | `extras.js`의 `FOODS`/`mealFraction()`/`advanceMealEating()`/`initCatMeal()`, `serving.js` | 실제 식사 도착·보행·진행 호출과 음식 표시량은 `scene3d.js`; `extras.js`의 `mealInBowl()`은 활성 식사 또는 보존된 `bowlMeal`을 반환한다. `pauseMealApproach()`/`resumeBowlMeal()`은 비용·진행을 유지하면서 식사 잠금을 해제/재개하고 `renderMeal()`은 실제 먹기 단계에서만 먹는 화면 클래스를 켠다; 비선택 고양이 진행은 `family.js`. 준비 도구·포장은 `serving3d.js`, 그릇 간격·자세는 `poses3d.js`. `serving.js`의 `beginAfterMealGroom(id,source)`가 먹던 논리 위치·방향을 고정하고 `poses3d.js`의 `applyPostMealGroomPose()`가 기존 자세·앞발 들어 올리기로 제자리 그루밍을 그린다. `scene3d.js`의 접근 정지 감시는 다른 고양이의 실제 섭취 진행을 고려하고 8초간 진전이 없으면 그릇 보존으로 전환하며 `serving.js`의 `openFoodServing()`이 기존 밥을 재개한다. `bowlMeal`은 선택적 고양이별 저장 필드로 `family.js`의 `FAMILY_PERSONAL`에 포함한다. `afterMealGroom.groundY`는 기존 필드가 없는 저장에도 대응하며 바닥 높이를 고정한다. 이전 후퇴 저장의 호환 처리는 `scene3d.js`의 `after-groom` 분기다. |
