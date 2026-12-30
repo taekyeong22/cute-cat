@@ -1,0 +1,258 @@
+/* v136: sideways phones. Everything fits the screen; the room or play board sits on the left, controls on the right. */
+.land-tabs,.land-pager{display:none}
+html.land,html.land body{height:100%;overflow:hidden}
+/* ---------- home ---------- */
+html.land #gameShell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+html.land .topbar{flex:none;height:40px;min-height:0;padding:0 10px;margin:0}
+html.land .topbar .brand small,html.land .brand>span:last-child small{display:none}
+html.land .brand-icon{width:30px;height:30px}
+html.land .brand{font-size:14px}
+html.land #gameShell>main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 8px 8px;margin:0;width:100%;max-width:none;box-sizing:border-box}
+html.land .intro,html.land #gameShell>main>footer{display:none}
+html.land .header-right{display:flex;align-items:center;gap:8px;width:auto;margin-left:auto}
+html.land .header-right .wallet{display:flex;align-items:center;gap:6px;height:30px;min-width:0;margin:0;padding:0 12px;box-sizing:border-box}
+html.land .header-right .wallet>*{margin:0;padding:0;line-height:1}
+html.land .header-right .wallet small{display:none}
+html.land .header-right .wallet b{display:inline;font-size:15px}
+html.land .header-right #saveBtn{height:30px;margin:0;padding:0 8px;font-size:10px;white-space:nowrap}
+html.land .game-layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:34px auto minmax(0,1fr);gap:6px 8px;margin:0}
+html.land .room-card{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;min-height:0;margin:0}
+html.land .room-card .room-top{flex:none;padding:4px 8px}
+html.land .room-card .room{flex:1;min-height:0;height:auto;aspect-ratio:auto;max-height:none}
+html.land .room-card .room-bottom{flex:none;padding:3px 8px;font-size:9px}
+html.land .land-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;grid-column:2;grid-row:1}
+html.land .land-tabs button{border:1px solid #dfe3d3;background:#fbfbf3;border-radius:10px;color:#7d8670;padding:0}
+html.land .land-tabs button[aria-pressed=true]{background:#8a9a6e;border-color:#8a9a6e;color:#fff}
+html.land .left-column,html.land .sidebar{grid-column:2;grid-row:3;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;margin:0}
+html.land:not([data-tab=care]):not([data-tab=weather]) .left-column{display:none}
+html.land:is([data-tab=care],[data-tab=weather]) .sidebar{display:none}
+html.land[data-tab=care] .weather-panel,html.land[data-tab=weather] .left-column>:not(.weather-panel){display:none}
+html.land .left-column>.tip,html.land .care-heading{display:none}
+html.land .weather-panel{margin:0}
+html.land .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:5px;flex:1;min-height:0;margin:0}
+html.land .actions .action{min-height:0;height:100%;padding:3px 2px;margin:0;overflow:hidden;gap:1px}
+html.land .actions .action{display:flex;flex-direction:column;align-items:center;justify-content:center}
+html.land .actions .action :is(small,.cost){display:none}
+html.land .actions .action .action-icon{width:24px;height:24px;min-height:0;margin:0;flex:none}
+html.land .actions .action .action-icon :is(img,span){max-width:22px;max-height:22px;font-size:18px!important}
+html.land .actions .action b{display:block;font-size:10px;line-height:1.2;margin:0;white-space:nowrap}
+html.land .food-menu{flex:none;margin:0;padding:5px 8px}
+html.land .food-menu>:not(#foodChoices){display:none}
+html.land #foodChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+html.land #foodChoices>*{min-width:0;margin:0;padding:4px 2px}
+html.land[data-tab=status] .sidebar>:not(#catStatusPanel),html.land[data-tab=family] .sidebar>:not(#catStatusPanel),html.land[data-tab=chat] .sidebar>:not(.chat-card),html.land[data-tab=quest] .sidebar>:not(.missions-card){display:none}
+html.land .sidebar>section{margin:0;flex:1;min-height:0;box-sizing:border-box;overflow:hidden;padding:10px 12px}
+html.land[data-tab=status] #catStatusPanel .family-box{display:none}
+html.land[data-tab=family] #catStatusPanel>:not(.family-box){display:none}
+html.land .game-layout>.family-tabs{grid-column:2;grid-row:2;margin:0;padding:0;border:0;gap:4px}
+html.land .game-layout>.family-tabs:not([hidden]){display:flex}
+html.land .game-layout>.family-tabs button{min-height:28px;font-size:11px}
+html.land:is([data-tab=chat],[data-tab=quest],[data-tab=weather]) .game-layout>.family-tabs{display:none}
+
+html.land #catStatusPanel .together-note{display:none}
+html.land .family-box{margin:0;padding:10px}
+html.land .family-box p{margin:4px 0;font-size:10px;line-height:1.6}
+html.land #catStatusPanel .profile-top{margin:0}
+html.land #catStatusPanel .avatar{width:40px;height:40px}
+html.land #catStatusPanel .growth-card{margin:6px 0;padding:5px 10px}
+html.land #catStatusPanel .growth-card p,html.land #catStatusPanel .status-heading,html.land #catStatusPanel .cat-note{display:none}
+html.land #catStatusPanel .divider{margin:5px 0}
+html.land #stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+html.land #stats>*{margin:0}
+html.land .chat-card{display:flex;flex-direction:column;gap:4px}
+html.land .chat-card #chatLog{flex:1;min-height:0;height:auto;max-height:none;margin:0}
+html.land .chat-card>*{margin:0}
+html.land .chat-card .section-title,html.land .chat-bottom{display:none}
+html.land .missions-card .section-title{margin:0 0 4px}
+html.land #quests>*{padding:5px 0;margin:0}
+html.land .missions-card .daily-reward{margin:4px 0;padding:6px 10px}
+html.land .missions-card .memo{display:none}
+/* ---------- popups: one screenful each ---------- */
+html.land dialog[open]:not(#_){position:fixed;inset:0;margin:auto;width:calc(100vw - 16px);max-width:none;height:calc(100dvh - 12px);max-height:none;box-sizing:border-box;overflow:hidden;--split:56%}
+/* left: the stage fills the height; right: title, words and buttons */
+html.land :is(#careZoom,#servingZoom,#churuZoom,#nailZoom,#dentalZoom,#litterZoom,#bathZoom,#brushZoom)[open]:not(#_){padding:8px 10px 8px calc(var(--split) + 18px);display:flex;flex-direction:column}
+html.land #careZoom #careSession{display:contents}
+html.land dialog[open] :is(#zoomStage,#servingStage,#churuStage,#nailStage,#dentalStage,#litterStage,#bathStage,#brushStage){position:absolute;left:8px;top:8px;bottom:8px;width:var(--split);height:auto!important;min-height:0;max-height:none;margin:0}
+html.land #dentalStage #dentalCatSlot,html.land #churuStage #churuCatSlot{height:100%}
+html.land dialog[open] header{padding:0;margin:0 0 6px;flex:none;min-height:36px}
+html.land dialog[open] header h2{font-size:17px;margin:0}
+html.land dialog[open] header .eyebrow{display:none}
+html.land dialog[open]:not(#decorStudio)>p,html.land #careSession>p{margin:0 0 6px;padding:0;font-size:10px;line-height:1.6}
+html.land dialog[open] footer{padding:4px 0 0;margin:auto 0 0;flex:none}
+html.land #careZoom .zoom-modes{margin:0 0 6px;padding:0;flex:none}
+html.land #careZoom .purr-toggle{align-self:center;margin:0 0 6px}
+html.land .zoom-bottom{margin-top:4px;flex-wrap:wrap}
+html.land #nailPaws{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 4px;padding:0}
+html.land #nailPaws button{width:auto;padding:4px}
+html.land #nailZoom .nail-summary{margin:0}
+html.land #nailZoom .nail-summary small,html.land #nailZoom .nail-footer small{display:none}
+html.land #nailGrowthList{display:none}
+html.land .nail-footer{display:block}
+html.land .nail-footer p{margin:0 0 4px}
+html.land .litter-meter,html.land .churu-footer>*{margin-top:4px}
+html.land dialog[open] footer p{margin:3px 0;font-size:10px}
+html.land #servingZoom footer{display:flex;flex-direction:column;align-items:stretch;gap:3px}
+html.land #servingZoom footer>*{width:auto;margin:0;text-align:left}
+html.land #bathZoom .bath-workbench{display:contents}
+html.land #bathZoom .bath-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0;width:auto}
+html.land #bathZoom .bath-tools>*{height:auto;min-height:0;margin:0;padding:3px}
+/* ---------- mini games ---------- */
+html.land #modal[open]:has(.game-info){padding:8px 10px 8px calc(var(--split) + 18px);--split:64%}
+html.land #modal[open] .modal-head{margin:0 0 6px}
+html.land #modal[open] .modal-head h2{font-size:16px;margin:0}
+html.land #modal[open] .modal-head .eyebrow{display:none}
+html.land #modal[open]:has(.game-info) :is(#playfield,#catchArena,.memory-grid,.fishing-scene,.jump-arena,.cat-maze,.sequence-pads,.tetris-layout,#mergeBoard){position:absolute;left:8px;top:8px;bottom:8px;width:var(--split);height:auto!important;max-width:none;max-height:none;min-height:0;margin:0;box-sizing:border-box}
+html.land #modal[open]:has(.game-info) .game-info{margin:0 0 6px;padding:6px 10px}
+html.land #modal[open]:has(.game-info) p{margin:4px 0;font-size:9px;line-height:1.5}
+html.land #modal[open]:has(.game-info) #ballGoal{margin:0 0 6px}
+html.land #modal[open] .memory-grid{grid-auto-rows:minmax(0,1fr)}
+html.land #modal[open] .memory-card{height:auto;min-height:0;aspect-ratio:auto}
+html.land #modal[open] .sequence-pads{grid-auto-rows:minmax(0,1fr)}
+html.land #modal[open] .sequence-pad{height:auto;min-height:0}
+html.land #modal[open] .sequence-cat{height:104px}
+html.land #modal[open]:has(.cat-maze,#mergeBoard){--split:calc(100dvh - 28px)}
+html.land #modal[open]:has(.tetris-layout){--split:calc((100dvh - 28px) * .5 + 112px)}
+html.land #modal[open] .tetris-layout{display:flex;justify-content:center;align-items:stretch;gap:8px}
+html.land #modal[open] #tetrisBoard{height:100%;width:auto;aspect-ratio:1/2;margin:0}
+html.land #modal[open] .tetris-side{height:100%}
+html.land #modal[open] .tetris-controls{width:auto;margin:6px 0 0}
+html.land #modal[open] .mini-intro{margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+html.land #modal[open] .mini-intro>*{margin:0;padding:0;font-size:11px;line-height:1.5}
+html.land #modal[open] .mini-intro>span{height:52px;display:flex;align-items:center;justify-content:center}
+html.land #modal[open] .mini-intro>span img{max-width:52px;max-height:52px}
+html.land #modal[open] .mini-intro>button{padding:0 26px;height:36px;margin-top:4px}
+html.land #modal[open]:has(input,select) #modalBody :is(p,label,input,select,button,small){margin-top:0;margin-bottom:5px}
+html.land #modal[open]:has(input,select) #modalBody :is(input,select){height:34px;padding-top:0;padding-bottom:0}
+/* ---------- other popups ---------- */
+html.land #modal[open]:not(:has(.game-info)){padding:10px 14px}
+html.land #modal[open] .hub-cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+html.land #modal[open] .hub-cards .game-card{padding:6px;min-height:0;height:100px;overflow:hidden}
+html.land #modal[open] .hub-cards .game-card :is(p,small){display:none}
+html.land #modal[open]:has(.hub-cards) p{margin:4px 0;font-size:10px}
+html.land #modal[open] .playground-note:is(.hub-cards+p){display:none}
+html.land #modal[open] .modal-copy:has(>p){columns:2;column-gap:18px;font-size:10px;line-height:1.55}
+html.land #modal[open] .modal-copy>p{margin:0 0 6px;break-inside:avoid}
+html.land #audioSettings[open]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;align-content:start;column-gap:16px;padding:10px 14px}
+html.land #audioSettings>.audio-heading,html.land #audioSettings>.audio-copy,html.land #audioSettings>.audio-hint,html.land #audioSettings>.audio-actions{grid-column:1/-1;margin:0 0 6px}
+html.land #audioSettings>.audio-option{grid-row:3;min-width:0}
+html.land #audioSettings>.audio-volume{grid-row:4;min-width:0;margin:6px 0}
+html.land #photoFur[open]{display:flex;flex-direction:column;padding:8px 14px}
+html.land #photoFur .photo-fur-content{flex:1;min-height:0;padding:0}
+html.land #photoFur .photo-fur-content>*{margin:0 0 6px}
+/* ---------- shop ---------- */
+html.land #decorStudio[open]{display:flex;flex-direction:column;padding:6px 8px 6px calc(var(--split) + 14px);--split:46%}
+html.land #decorStudio .studio-header{padding:0;margin:0 0 4px;border:0;min-height:32px}
+html.land #decorStudio .studio-header h2{display:none}
+html.land #decorStudio .studio-header{justify-content:flex-end}
+html.land #decorStudio .studio-mode-switch{position:absolute;top:8px;left:calc(var(--split) + 14px);padding:0;margin:0;border:0;gap:6px}
+html.land #decorStudio .studio-mode-switch button{height:28px;min-height:0;padding:0 12px}
+html.land #decorStudio .studio-layout{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+html.land #decorStudio .studio-preview{position:absolute;left:6px;top:6px;bottom:6px;width:var(--split);padding:6px;margin:0;display:flex;flex-direction:column;box-sizing:border-box}
+html.land #decorStudio .studio-preview .preview-caption{display:none}
+html.land #decorStudio .studio-preview #studioRoom{flex:1;min-height:0;width:100%;height:auto;max-width:none}
+html.land #decorStudio #studioRoom .room-card{max-width:none;height:100%;margin:0}
+html.land #decorStudio .studio-catalog{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0;gap:4px}
+html.land #decorStudio #decorTabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;overflow:hidden;margin:0;padding:0;flex:none}
+html.land #decorStudio #decorTabs button{min-width:0;height:23px;min-height:0;padding:0 1px;font-size:9px}
+html.land #decorStudio #decorTabs button :is(img,span){display:none}
+html.land #decorStudio .catalog-heading{display:none}
+html.land #decorStudio #decorItems{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:66px;gap:6px;align-content:start;margin:0;padding:0}
+html.land #decorStudio #decorItems>*{min-height:0;height:66px;font-size:9px;overflow:hidden;padding:3px}
+html.land #decorStudio #decorItems .decor-visual{height:34px}
+html.land #decorStudio #decorItems .land-off{display:none}
+html.land #decorStudio .land-pager{display:flex;justify-content:center;align-items:center;gap:14px;flex:none;font-size:10px;color:#8a927c}
+html.land #decorStudio .land-pager button{width:52px;height:24px;border:1px solid #dfe3d3;background:#fbfbf3;border-radius:8px;font-size:15px;line-height:1}
+html.land #decorStudio .decor-purchase{display:flex;gap:6px;align-items:center;flex:none;margin:0;padding:5px 8px}
+html.land #decorStudio .decor-purchase>div{flex:1;min-width:0}
+html.land #decorStudio .decor-purchase p{display:none}
+html.land #decorStudio .decor-purchase>.primary{width:auto}
+html.land #decorStudio .studio-footer{display:none}
+/* shorter phones: tighter bath tools and sound settings */
+html.land #bathZoom .bath-tools button{min-height:54px;padding:2px}
+html.land #bathZoom .bath-tools :is(.bath-tool-icon,.bath-tool-icon img){width:36px;height:26px}
+html.land #bathZoom .bath-tools small,html.land #bathZoom .bath-footer small{display:none}
+html.land #bathZoom :is(.bath-progress-heading,.bath-remaining,.bath-footer p){margin:3px 0;min-height:0;font-size:9px;line-height:1.5}
+html.land #bathZoom .bath-footer .primary{padding:6px 12px}
+html.land #audioSettings .audio-hint{display:none}
+html.land #audioSettings>.audio-actions button{height:34px;min-height:0;padding:0}
+html.land #familyActionTarget{display:none}
+html.land #modal[open] #mergeBoard{grid-template-rows:repeat(4,minmax(0,1fr))}
+html.land #modal[open] #mergeBoard .merge-tile{min-height:0;aspect-ratio:auto}
+html.land .header-right #saveBtn{border:1px solid #dfe3d3;border-radius:9px;background:#fbfbf3;color:#7d8670}
+/* review fixes */
+.land-photo-tabs{display:none}
+html.land .game-layout>.room-card{align-self:stretch;position:relative}
+html.land #decorStudio #studioRoom{display:block!important}
+html.land #decorStudio .catalog-heading{display:flex;align-items:center;gap:6px;flex:none;margin:0;padding:0;min-height:0}
+html.land #decorStudio .catalog-heading h3{font-size:10px;margin:0}
+html.land #decorStudio .catalog-heading #itemCount{display:none}
+html.land #decorStudio .catalog-heading .direct-fur-btn:not([hidden]){margin:0 0 0 auto;min-height:0;height:26px;padding:0 10px;font-size:10px;display:flex;align-items:center;gap:6px}
+html.land #decorStudio #decorTabs button{height:28px}
+html.land #decorStudio #decorItems{grid-auto-rows:70px}
+html.land #decorStudio #decorItems>*{height:70px}
+html.land #decorStudio #decorItems .decor-visual{height:26px}
+html.land #decorStudio #decorItems>* *{margin-top:0;margin-bottom:0;line-height:1.25}
+html.land #renameBtn{min-width:32px;height:32px}
+html.land .chat-card .chat-bottom{display:flex;justify-content:space-between;font-size:9px}
+html.land #modal[open] .hub-cards .game-card :is(b,h3,strong){font-size:11px;white-space:normal;word-break:keep-all}
+/* mini game results */
+html.land #modal[open] .mini-result{padding:0}
+html.land #modal[open] .mini-result>span{display:none}
+html.land #modal[open] .mini-result h3{margin:4px 0;font-size:15px}
+html.land #modal[open] .mini-result p{margin:4px 0}
+html.land #modal[open] .mini-result>b{margin:6px 0;font-size:24px}
+html.land #modal[open] .mini-result>small{margin:0 0 6px}
+/* photo colours: pictures on the left, controls on the right */
+html.land #photoFur .photo-fur-content{position:relative;overflow:auto}
+html.land #photoFur:has(#photoCatPanel:not([hidden])) .photo-fur-content{padding-left:calc(46% + 10px)}
+html.land #photoFur:has(#photoCatPanel:not([hidden])) .photo-fur-previews{position:fixed;left:16px;top:58px;bottom:56px;width:44%;margin:0;align-content:start}
+html.land #photoFur:has(#photoCatPanel:not([hidden])) :is(.photo-image-frame,#photoCatStage){height:calc(100dvh - 150px)}
+html.land #photoFur:has(#photoCatPanel:not([hidden])) :is(.photo-fur-intro,.photo-privacy,.photo-light-note,#furPhotoStatus){display:none}
+html.land #photoFur:has(#photoCatPanel:not([hidden])) .land-photo-tabs{display:flex;gap:4px}
+html.land .land-photo-tabs button{flex:1;height:28px;border:1px solid #dfe3d3;background:#fbfbf3;border-radius:8px;color:#7d8670}
+html.land .land-photo-tabs button[aria-pressed=true]{background:#8a9a6e;border-color:#8a9a6e;color:#fff}
+html.land #photoFur:not([data-tab=coat]) #photoCoatPicker{display:none}
+html.land #photoFur:not([data-tab=fit]) :is(.photo-detected,.photo-extraction-modes,#photoCoatSummary,#photoRegionEditor){display:none}
+html.land #photoFur:not([data-tab=color]) #photoFurAdjust{display:none}
+html.land #photoFur .photo-upload{padding:6px}
+html.land #photoFur .photo-fur-footer{padding:6px 0 0}
+html.land #photoFur[open] header{height:40px;min-height:0;padding:0;margin:0 0 6px;box-sizing:border-box;border:0}
+html.land #photoFur[open] header h2{font-size:16px;margin:0;line-height:1.2}
+html.land #photoFur[open] header .icon-btn{width:36px;height:36px;min-height:0}
+html.land #photoFur:has(#photoCatPanel:not([hidden])) .photo-fur-previews{top:62px}
+html.land #photoFur:has(#photoCatPanel:not([hidden])) :is(.photo-image-frame,#photoCatStage){height:calc(100dvh - 140px)}
+html.land #photoFur :is(#photoCoatStyleNote,.photo-coat-heading,#photoCoatRoleNote){display:none}
+html.land #photoFur #photoCoatPicker{padding:5px;margin:0}
+html.land #photoFur .photo-coat-parts{margin:0 0 4px}
+html.land #photoFur .photo-coat-parts button{min-height:0;height:28px;padding:0}
+html.land #photoFur .photo-coat-link{margin:0 0 4px;min-height:0;padding:3px}
+html.land #photoFur .photo-coat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+html.land #photoFur .photo-coat-grid>button{min-height:52px;padding:2px;gap:0}
+html.land #photoFur .photo-coat-grid>button[data-coat-style=photo]{min-height:28px;gap:8px;padding:2px 10px}
+html.land #photoFur .photo-coat-grid svg{width:32px;height:28px}
+html.land #photoFur .photo-coat-grid>button[data-coat-style=photo] svg{width:24px;height:22px}
+html.land #photoFur .photo-coat-grid b{font-size:10px}
+html.land #photoFur .photo-coat-grid small{display:none}
+html.land #photoFur #photoCoatRoleSection h3{font-size:10px;margin:5px 0 2px}
+html.land #decorStudio .catalog-heading .direct-fur-btn small{display:none}
+@media (max-width:700px){
+ html.land #decorStudio[open]{--split:43%}
+ html.land #decorStudio .studio-mode-switch{gap:3px}
+ html.land #decorStudio .studio-mode-switch button{padding:0 7px;font-size:10px}
+ html.land #decorStudio .studio-header :is(.wallet,.studio-wallet,b,strong){font-size:13px}
+ html.land #decorStudio #decorTabs button{font-size:8px;letter-spacing:-.5px}
+}
+html.land dialog[open] #churuStick{top:36%;height:min(198px,52%)}
+html.land #churuStick .churu-slide-hint{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);white-space:nowrap;margin:0}
+html.land .dental-caption{top:6px;bottom:auto;right:auto;left:8px}
+/* two cats on a short screen: smaller icons so the button names stay whole */
+@media (max-height:380px){
+ html.land .game-layout>.family-tabs button{min-height:24px}
+ html.land .game-layout:has(>.family-tabs:not([hidden])) .actions{gap:3px}
+ html.land .game-layout:has(>.family-tabs:not([hidden])) .actions .action{padding:0;gap:0}
+ html.land .game-layout:has(>.family-tabs:not([hidden])) .actions .action .action-icon{width:15px;height:15px}
+ html.land .game-layout:has(>.family-tabs:not([hidden])) .actions .action .action-icon :is(img,span){max-width:15px;max-height:15px;font-size:13px!important}
+ html.land .game-layout:has(>.family-tabs:not([hidden])) .actions .action b{font-size:9px;line-height:1.15}
+ html.land .game-layout:has(>.family-tabs:not([hidden])) .food-menu{padding:2px 8px}
+ html.land #nailZoom .nail-footer p{display:none}
+}

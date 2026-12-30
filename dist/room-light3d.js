@@ -62,7 +62,7 @@ float roomShadow(sampler2D m,vec2 size,float strength,float bias,float radius,ve
  #if NUM_DIR_LIGHTS > 2 && UNROLLED_LOOP_INDEX == 1
  if(directLight.visible){vec3 wp=(inverse(viewMatrix)*vec4(-vViewPosition,1.)).xyz,dl=normalize((inverse(viewMatrix)*vec4(directLight.direction,0.)).xyz);
   float t=(${f(WINDOW.z,2)}-wp.z)/dl.z;vec2 h=wp.xy+dl.xy*t-vec2(${f(WINDOW.x,2)},${f(WINDOW.y,2)}),open=vec2(${f(WINDOW.halfW,2)},${f(WINDOW.halfH,2)});float e=.012+.018*t;
-  vec2 m=smoothstep(open+e,open-e,abs(h)),bar=smoothstep(vec2(.045)-e*.6,vec2(.045)+e,abs(h));
+  vec2 m=1.-smoothstep(open-e,open+e,abs(h)),bar=smoothstep(vec2(.045)-e*.6,vec2(.045)+e,abs(h));
   directLight.color*=t<.05?0.:m.x*m.y*bar.x*bar.y;if(directLight.color.r<=0.)directLight.visible=false;}
  #endif
  if(dot(geometryNormal,directLight.direction)<=0.)directLight.visible=false;// faces away: skip the shadow lookup
@@ -88,7 +88,7 @@ void clip(float a,float d,float lo,float hi,inout float s0,inout float s1){if(ab
 void main(){vec3 dir=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]),o=beam(vWorld),d=beam(vWorld+dir)-o;float s0=-.05,s1=40.;
  clip(o.x,d.x,-OPEN.x-${f(SOFT)},OPEN.x+${f(SOFT)},s0,s1);clip(o.y,d.y,-OPEN.y-${f(SOFT)},OPEN.y+${f(SOFT)},s0,s1);clip(o.z,d.z,0.,2.,s0,s1);clip(vWorld.y,dir.y,${f(FLOOR)},9.,s0,s1);
  if(s1<=s0)discard;float ds=(s1-s0)/16.,sum=0.;
- for(int i=0;i<16;i++){float s=s0+ds*(float(i)+.5);vec3 b=o+d*s;vec2 e=smoothstep(OPEN+${f(SOFT)},OPEN-${f(SOFT)},abs(b.xy)),bar=.72+.28*smoothstep(vec2(0.),vec2(.2),abs(b.xy));
+ for(int i=0;i<16;i++){float s=s0+ds*(float(i)+.5);vec3 b=o+d*s;vec2 e=1.-smoothstep(OPEN-${f(SOFT)},OPEN+${f(SOFT)},abs(b.xy)),bar=.72+.28*smoothstep(vec2(0.),vec2(.2),abs(b.xy));
   float y=vWorld.y+dir.y*s,along=clamp((W.y+b.y-y)/(W.y+b.y-${f(FLOOR)}),0.,1.);sum+=e.x*e.y*bar.x*bar.y*(1.-along)*(1.-.35*along)*ds;}
  gl_FragColor=vec4(color,strength*(1.-exp(-sum*.75)));
 #include <colorspace_fragment>
